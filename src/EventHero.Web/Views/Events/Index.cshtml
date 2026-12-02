@@ -1,0 +1,38 @@
+@model List<EventHero.Application.Events.EventDto>
+@{
+    ViewData["Title"] = "Events";
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>Events</h1>
+        <p>Every event on EventHero: matches, concerts, festivals, expos, marathons.</p>
+    </div>
+    <a class="eh-btn" asp-action="Create"><i class="ti ti-plus" aria-hidden="true"></i>New event</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No events yet</strong><p>Add the first one.</p></div>
+}
+
+<div class="eh-event-cards">
+    @foreach (var e in Model)
+    {
+        <a class="eh-event-card eh-event-link" asp-action="Edit" asp-route-id="@e.EventId">
+            <span>
+                <i class="ti @ViewHelpers.EventIcon(e.Type)" aria-hidden="true"></i>
+                <span class="eh-event-text">
+                    <strong>@e.EventName</strong>
+                    <small>@e.Type &middot; @e.Venue</small>
+                    <small>
+                        @e.StartsAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm") &rarr; @e.EndsAt.ToLocalTime().ToString("dd MMM, HH:mm")
+                        &middot; @e.ZoneCount zones &middot; @(e.AdminName ?? "no Admin yet")
+                    </small>
+                </span>
+                @if (!e.IsActive) { <span class="eh-sign eh-sign-Rejected ms-auto">Off</span> }
+                else if (e.IsRunningNow) { <span class="eh-sign eh-sign-Resolved ms-auto">Live</span> }
+            </span>
+        </a>
+    }
+</div>

@@ -1,0 +1,196 @@
+﻿@model ReportFormViewModel
+@using System.Globalization
+@using EventHero.Domain.Constants
+@{
+    ViewData["Title"] = "New report";
+    string Inv(double v) => v.ToString(CultureInfo.InvariantCulture);
+    var chosen = Model.EventId ?? Model.Events.FirstOrDefault()?.EventId;
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>New report</h1>
+        <p>Four short steps, under a minute.</p>
+    </div>
+</div>
+
+@if (Model.Events.Count == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No event right now</strong><p>You can send reports while an event is running.</p></div>
+}
+else
+{
+<form asp-action="Report" method="post" enctype="multipart/form-data" novalidate id="reportForm">
+    @{ ViewData["FixListAction"] = "press Send again"; ViewData["FixListTitle"] = "Not sent yet"; }
+    <partial name="_FixList" />
+
+    @* 1. Which event? Every kind of event, not only matches *@
+    <div class="eh-panel">
+        <div class="eh-panel-title">1 &middot; Where are you?</div>
+        <div class="eh-event-cards">
+            @foreach (var e in Model.Events)
+            {
+                <label class="eh-event-card">
+                    <input type="radio" name="EventId" value="@e.EventId" @(e.EventId == chosen ? "checked" : "")
+                           data-lat="@Inv(e.CenterLatitude)" data-lng="@Inv(e.CenterLongitude)" data-radius="@e.RadiusMeters" />
+                    <span>
+                        <i class="ti @ViewHelpers.EventIcon(e.Type)" aria-hidden="true"></i>
+                        <span class="eh-event-text">
+                            <strong>@e.EventName</strong>
+                            <small>@e.Type &middot; @e.Venue</small>
+                        </span>
+                    </span>
+                </label>
+            }
+        </div>
+        <span asp-validation-for="EventId" class="field-validation-error"></span>
+    </div>
+
+    @* 2. What happened? All types are equal; Lost child opens its own form with the photo *@
+    <div class="eh-panel">
+        <div class="eh-panel-title">2 &middot; What is it?</div>
+        <div class="eh-chips">
+            @foreach (var c in Model.Categories.Where(c => c.CategoryName != "Other"))
+            {
+                <label class="eh-chip">
+                    <input type="radio" name="CategoryId" value="@c.CategoryId" @(Model.CategoryId == c.CategoryId ? "checked" : "") data-photo="@PhotoRules.For(c.CategoryName)" />
+                    <span><i class="ti @ViewHelpers.CategoryIcon(c.CategoryName)" aria-hidden="true"></i>@(c.CategoryName == "Lost Person" ? "Lost adult" : c.CategoryName)</span>
+                </label>
+            }
+            <a class="eh-chip eh-chip-link" id="lostChildLink" asp-action="LostChild" asp-route-eventId="@chosen">
+                <span><i class="ti ti-mood-kid" aria-hidden="true"></i>Lost child</span>
+            </a>
+            <label class="eh-chip eh-chip-ai">
+                <input type="radio" name="CategoryId" value="0" @(Model.CategoryId == 0 ? "checked" : "") data-photo="Optional" />
+                <span><i class="ti ti-dots" aria-hidden="true"></i>Not sure &middot; AI suggests</span>
+            </label>
+        </div>
+        <span asp-validation-for="CategoryId" class="field-validation-error"></span>
+    </div>
+
+    @* 3. Tell us *@
+    <div class="eh-panel">
+        <div class="eh-panel-title">3 &middot; Tell us</div>
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label">Short title</label>
+            <input asp-for="Title" class="form-control" maxlength="100" placeholder="Spilled drink on the stairs" />
+            <span asp-validation-for="Title" class="field-validation-error"></span>
+        </div>
+        <div class="mb-0">
+            <label asp-for="Description" class="form-label">What happened?</label>
+            <textarea asp-for="Description" class="form-control" maxlength="1000" rows="3" placeholder="What you see, who is there, anything the team should know"></textarea>
+            <span asp-validation-for="Description" class="field-validation-error"></span>
+        </div>
+    </div>
+
+    @* 4. Where exactly? *@
+    <div class="eh-panel">
+        <div class="eh-panel-title">4 &middot; Where exactly?</div>
+        <div class="d-flex gap-2 mb-2 flex-wrap">
+            <button type="button" class="eh-btn eh-btn-ink eh-btn-sm" id="gps"><i class="ti ti-current-location" aria-hidden="true"></i>Use my location</button>
+            <span class="eh-muted align-self-center small">or tap the map</span>
+        </div>
+        <div id="picker" class="eh-map"></div>
+        <input type="hidden" asp-for="Latitude" id="lat" />
+        <input type="hidden" asp-for="Longitude" id="lng" />
+        <span asp-validation-for="Latitude" class="field-validation-error"></span>
+
+        <div class="row g-2 mt-1">
+            <div class="col-12 col-md-5">
+                <label asp-for="ZoneId" class="form-label">Zone (optional)</label>
+                <select asp-for="ZoneId" class="form-select" id="zone"><option value="">I don't know</option></select>
+            </div>
+            <div class="col-12 col-md-7">
+                <label asp-for="LocationDetails" class="form-label">Place details (optional)</label>
+                <input asp-for="LocationDetails" class="form-control" id="details" maxlength="200" placeholder="Near the stairs, row 12" />
+            </div>
+        </div>
+
+        @* Day 19: the photo. A live photo (camera inside the website) is trusted more than one from the gallery. *@
+        <div class="eh-photo-box mt-3" id="photoBox">
+            <div class="eh-photo-rule" id="photoRule">Photo: optional</div>
+            <input type="file" asp-for="Photo" id="photo" accept="image/jpeg,image/png" class="visually-hidden" tabindex="-1" />
+            <input type="hidden" asp-for="PhotoIsLive" id="photoLive" />
+            <div class="eh-photo-row">
+                <img id="photoPreview" alt="" />
+                <div class="eh-photo-buttons">
+                    <button type="button" class="eh-btn eh-btn-sm" id="camBtn"><i class="ti ti-camera" aria-hidden="true"></i>Take a live photo</button>
+                    <button type="button" class="eh-btn eh-btn-sm eh-btn-ghost" id="galleryBtn"><i class="ti ti-photo" aria-hidden="true"></i>Choose from device</button>
+                </div>
+            </div>
+            <span class="eh-muted d-block small mt-1" id="photoLabel">A live photo helps the control room trust your report faster.</span>
+            <span asp-validation-for="Photo" class="field-validation-error"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="eh-btn eh-btn-block" id="send">Send report</button>
+</form>
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="~/js/eh-map.js" asp-append-version="true"></script>
+    <script src="~/js/eh-camera.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const form = document.getElementById("reportForm");
+            if (!form) return;
+            const zone = document.getElementById("zone");
+            const lost = document.getElementById("lostChildLink");
+            const chosen = () => {
+                const o = form.querySelector("input[name=EventId]:checked") || form.querySelector("input[name=EventId]");
+                return { id: o.value, lat: parseFloat(o.dataset.lat), lng: parseFloat(o.dataset.lng), radius: parseInt(o.dataset.radius, 10) };
+            };
+            const first = chosen();
+            const picker = EHMap.picker(document.getElementById("picker"), {
+                lat: first.lat, lng: first.lng,
+                latInput: document.getElementById("lat"), lngInput: document.getElementById("lng"),
+                details: document.getElementById("details"), gpsButton: document.getElementById("gps")
+            });
+            let lastEvent = null;
+            const refresh = () => {
+                const c = chosen();
+                if (lastEvent !== null && lastEvent !== c.id) picker.clear(); // another event: choose the spot again
+                lastEvent = c.id;
+                picker.setArea(c);
+                ehLoadZones(c.id, zone, "@Model.ZoneId");
+                lost.href = lost.href.replace(/eventId=\d+/, "eventId=" + c.id);
+            };
+            form.querySelectorAll("input[name=EventId]").forEach(r => r.addEventListener("change", refresh));
+            refresh();
+            // Day 19: the photo: live camera or the device, and the rule for the chosen type
+            const photo = document.getElementById("photo"), live = document.getElementById("photoLive");
+            EHCamera.wire(photo, live, document.getElementById("camBtn"), document.getElementById("galleryBtn"));
+            const label = document.getElementById("photoLabel"), preview = document.getElementById("photoPreview");
+            photo.addEventListener("change", () => {
+                const f = photo.files && photo.files[0];
+                if (!f) return;
+                preview.src = URL.createObjectURL(f);
+                preview.style.display = "block";
+                label.textContent = (live.value === "true" ? "Live photo added. " : "Photo from your device added (a live photo is trusted more). ")
+                    + Math.round(f.size / 1024) + " KB";
+            });
+            const rules = {
+                Required: "Photo: needed for this type",
+                Optional: "Photo: optional",
+                NotNeeded: "Photo: not needed. Don't stop to take photos, just send it."
+            };
+            const showRule = () => {
+                const c = form.querySelector("input[name=CategoryId]:checked");
+                const rule = c ? c.dataset.photo : "Optional";
+                const box = document.getElementById("photoBox");
+                document.getElementById("photoRule").textContent = rules[rule] || rules.Optional;
+                box.dataset.rule = rule;
+            };
+            form.querySelectorAll("input[name=CategoryId]").forEach(r => r.addEventListener("change", showRule));
+            showRule();
+
+            form.addEventListener("submit", () => {
+                const b = document.getElementById("send"); setTimeout(() => { b.disabled = true; b.textContent = "Sending..."; }, 0);
+            });
+        })();
+    </script>
+}

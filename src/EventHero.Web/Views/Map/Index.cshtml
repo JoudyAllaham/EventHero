@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Event map";
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="~/css/map.css" asp-append-version="true" />
+}
+
+<h1 class="h3 mb-3">Event map</h1>
+
+<partial name="_LoginBox" model="@("adminLogin")" />
+
+<div class="card mb-2">
+    <div class="card-body py-2 row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-0" for="eventId">Event</label>
+            <input id="eventId" type="number" min="1" value="1" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-0" for="priority">Priority</label>
+            <select id="priority" class="form-select form-select-sm">
+                <option value="">All</option>
+                <option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small mb-0" for="status">Status</label>
+            <select id="status" class="form-select form-select-sm">
+                <option value="">All</option>
+                <option>New</option><option>Approved</option><option>Assigned</option><option>InProgress</option>
+                <option>Resolved</option><option>Closed</option><option>Rejected</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="form-check mt-3">
+                <input id="heatOn" class="form-check-input" type="checkbox" checked />
+                <label class="form-check-label small" for="heatOn">
+                    Crowd heatmap, last <input id="minutes" type="number" min="5" max="1440" value="30" class="eh-minutes" /> min
+                </label>
+            </div>
+        </div>
+        <div class="col-12 col-md-3 text-md-end">
+            <button id="reload" class="eh-btn eh-btn-sm eh-btn-ink">Refresh</button>
+        </div>
+    </div>
+</div>
+
+<div class="eh-legend small mb-2">
+    <span><i style="background:#613DC1"></i>Medical</span>
+    <span><i style="background:#0d0d0d"></i>Security</span>
+    <span><i style="background:#858ae3"></i>Cleaning</span>
+    <span><i style="background:#d7f204"></i>Lost Person</span>
+    <span><i style="background:#ffffff"></i>Fire or Smoke</span>
+    <span><i style="background:#ffffff;border-color:#858ae3"></i>Other types</span>
+    <span class="ms-auto" id="summary"></span>
+</div>
+
+<div id="map" class="eh-map"></div>
+<p class="small text-danger mt-2" id="mapError"></p>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="~/js/map-admin.js" asp-append-version="true"></script>
+}

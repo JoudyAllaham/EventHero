@@ -1,0 +1,212 @@
+﻿@model EventFormViewModel
+@using System.Globalization
+@{
+    var isNew = Model.EventId == null;
+    ViewData["Title"] = isNew ? "New event" : Model.EventName;
+    string Inv(double? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "";
+    string Time(DateTime? t) => t?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture) ?? "";
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+<a asp-action="Index" class="d-inline-block mb-2"><i class="ti ti-arrow-left" aria-hidden="true"></i> All events</a>
+
+<div class="eh-page-head">
+    <div>
+        <h1>@(isNew ? "New event" : Model.EventName)</h1>
+        <p>@(isNew ? "Name, kind, time and place. Zones and the Admin come next." : "Change the event, its zones and its Admin.")</p>
+    </div>
+</div>
+
+@* Day 19: the event's setup, step by step: what is done and the ONE next step *@
+@{
+    var setup = new (string Label, bool Done, string Href)[]
+    {
+        ("Details", !isNew, "#"),
+        ($"Zones ({Model.Zones.Count})", Model.Zones.Count > 0, "#zones"),
+        ("Admin", Model.AdminUserId != null, "#admin"),
+        ("Teams", !isNew && Model.Zones.Count > 0 && Model.AdminUserId != null, Url.Action("Index", "Teams", new { eventId = Model.EventId }) ?? "#")
+    };
+    var nextIndex = Array.FindIndex(setup, s => !s.Done);
+    var nextText = nextIndex switch
+    {
+        0 => "Fill in the details below, then press Save.",
+        1 => "Add at least one zone: tap the map in step 3 (gates, first aid, food area...).",
+        2 => "Choose the Admin who runs this event (step 4).",
+        3 => "Check the teams: each department needs groups with members.",
+        _ => "All set. The event is ready."
+    };
+}
+<div class="eh-setup" aria-label="Event setup">
+    <ol>
+        @for (var i = 0; i < setup.Length; i++)
+        {
+            var s = setup[i];
+            <li class="@(s.Done ? "done" : i == nextIndex ? "now" : "")"><a href="@s.Href"><i class="ti @(s.Done ? "ti-circle-check" : "ti-circle-dashed")" aria-hidden="true"></i> @s.Label</a></li>
+        }
+    </ol>
+    <p><i class="ti ti-arrow-right" aria-hidden="true"></i> Next: @nextText</p>
+</div>
+
+<form asp-action="Save" method="post" novalidate>
+    <input type="hidden" asp-for="EventId" />
+    @{ ViewData["FixListAction"] = "press Save again"; }
+    <partial name="_FixList" />
+
+    <div class="eh-panel">
+        <div class="eh-panel-title">1 &middot; The event</div>
+        <div class="row g-2">
+            <div class="col-12 col-md-7">
+                <label asp-for="EventName" class="form-label">Name</label>
+                <input asp-for="EventName" class="form-control" maxlength="100" placeholder="Doha Jazz Night" />
+                <span asp-validation-for="EventName" class="field-validation-error"></span>
+            </div>
+            <div class="col-12 col-md-5">
+                <label asp-for="Type" class="form-label">Kind of event</label>
+                <select asp-for="Type" class="form-select" asp-items="Html.GetEnumSelectList<EventType>()"></select>
+            </div>
+            <div class="col-12">
+                <label asp-for="Venue" class="form-label">Place</label>
+                <input asp-for="Venue" class="form-control" maxlength="150" placeholder="Katara Amphitheatre, Doha" />
+                <span asp-validation-for="Venue" class="field-validation-error"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Description" class="form-label">About (optional)</label>
+                <input asp-for="Description" class="form-control" maxlength="500" />
+            </div>
+            <div class="col-6">
+                <label asp-for="StartsAt" class="form-label">Starts</label>
+                <input asp-for="StartsAt" class="form-control" type="datetime-local" value="@Time(Model.StartsAt)" />
+                <span asp-validation-for="StartsAt" class="field-validation-error"></span>
+            </div>
+            <div class="col-6">
+                <label asp-for="EndsAt" class="form-label">Ends</label>
+                <input asp-for="EndsAt" class="form-control" type="datetime-local" value="@Time(Model.EndsAt)" />
+                <span asp-validation-for="EndsAt" class="field-validation-error"></span>
+            </div>
+        </div>
+        <div class="form-check mt-3">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label">Visitors can see it and report in it</label>
+        </div>
+    </div>
+
+    <div class="eh-panel">
+        <div class="eh-panel-title">2 &middot; The area</div>
+        <p class="eh-muted small mb-2">Tap the middle of the event. Reports outside the circle are refused.</p>
+        <div id="centerMap" class="eh-map"></div>
+        <input type="hidden" asp-for="CenterLatitude" id="centerLat" />
+        <input type="hidden" asp-for="CenterLongitude" id="centerLng" />
+        <span asp-validation-for="CenterLatitude" class="field-validation-error"></span>
+        <div class="row g-2 mt-1 align-items-end">
+            <div class="col-6 col-md-4">
+                <label asp-for="RadiusMeters" class="form-label">Size of the area (meters)</label>
+                <input asp-for="RadiusMeters" class="form-control" type="number" min="50" max="20000" step="50" id="radius" />
+            </div>
+        </div>
+        <span asp-validation-for="RadiusMeters" class="field-validation-error"></span>
+    </div>
+
+    <button type="submit" class="eh-btn eh-btn-block mb-3">@(isNew ? "Add event" : "Save changes")</button>
+</form>
+
+@if (!isNew)
+{
+    <div class="eh-panel" id="zones">
+        <div class="eh-panel-title">3 &middot; Zones (@Model.Zones.Count)</div>
+        <p class="eh-muted small mb-2">Places inside the event: gates, halls, a stage, a water station. Tap the map, name it, add.</p>
+        <div id="zoneMap" class="eh-map"></div>
+        <form asp-action="AddZone" asp-route-id="@Model.EventId" method="post" class="row g-2 mt-1 align-items-end" novalidate>
+            <input type="hidden" name="Latitude" id="zoneLat" />
+            <input type="hidden" name="Longitude" id="zoneLng" />
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="zoneName">Zone name</label>
+                <input class="form-control" id="zoneName" name="ZoneName" maxlength="50" required placeholder="Gate 2" />
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="zoneAbout">About (optional)</label>
+                <input class="form-control" id="zoneAbout" name="Description" maxlength="250" placeholder="East entrance" />
+            </div>
+            <div class="col-12 col-md-3">
+                <button class="eh-btn eh-btn-ink eh-btn-block"><i class="ti ti-map-pin" aria-hidden="true"></i>Add zone</button>
+            </div>
+        </form>
+
+        @if (Model.Zones.Count > 0)
+        {
+            <ul class="list-unstyled mb-0 mt-3">
+                @foreach (var z in Model.Zones)
+                {
+                    <li class="d-flex align-items-center gap-2 py-2 border-top">
+                        <i class="ti ti-map-pin eh-muted" aria-hidden="true"></i>
+                        <span class="flex-grow-1"><strong>@z.ZoneName</strong> <span class="eh-muted small">@z.Description</span></span>
+                        <form asp-action="DeleteZone" asp-route-id="@Model.EventId" method="post" class="m-0"
+                              onsubmit="return confirm('Remove the zone @z.ZoneName? Old reports keep it.')">
+                            <input type="hidden" name="zoneId" value="@z.ZoneId" />
+                            <button class="btn btn-link btn-sm text-danger" aria-label="Remove @z.ZoneName"><i class="ti ti-trash" aria-hidden="true"></i></button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="eh-panel" id="admin">
+        <div class="eh-panel-title">4 &middot; Who runs it</div>
+        <p class="mb-2">Admin now: <strong>@(Model.AdminName ?? "nobody yet")</strong></p>
+        @if (Model.Admins.Count == 0)
+        {
+            <p class="eh-muted mb-0">There is no Admin account yet.</p>
+        }
+        else
+        {
+            <form asp-action="AssignAdmin" asp-route-id="@Model.EventId" method="post" class="eh-inline">
+                <select name="adminUserId" class="form-select" aria-label="Admin">
+                    @foreach (var a in Model.Admins)
+                    {
+                        <option value="@a.UserId" selected="@(a.UserId == Model.AdminUserId)">@a.FullName &middot; @a.Email</option>
+                    }
+                </select>
+                <button class="eh-btn eh-btn-sm">Set Admin</button>
+            </form>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="~/js/eh-map.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const lat = document.getElementById("centerLat"), lng = document.getElementById("centerLng"), radius = document.getElementById("radius");
+            const start = { lat: parseFloat(lat.value) || 25.2854, lng: parseFloat(lng.value) || 51.531 };
+
+            // The center: tap the map; the circle shows the area
+            let area = null, centerMap = null;
+            function drawArea() {
+                if (area) area.remove();
+                const r = parseInt(radius.value, 10);
+                if (!centerMap || !lat.value || !r) return;
+                area = L.circle([parseFloat(lat.value), parseFloat(lng.value)], { radius: r, color: "#613DC1", weight: 2, fillOpacity: 0.05, dashArray: "6 6" }).addTo(centerMap);
+            }
+            EHMap.picker(document.getElementById("centerMap"), {
+                lat: start.lat, lng: start.lng, zoom: lat.value ? 15 : 12, latInput: lat, lngInput: lng,
+                onPick: (a, b, map) => { centerMap = map; drawArea(); }
+            });
+            radius.addEventListener("input", drawArea);
+
+            // Zones (edit page only): the event area, the zones we have, and a tap for a new one
+            const zoneMap = document.getElementById("zoneMap");
+            if (!zoneMap) return;
+            const zones = @Json.Serialize(Model.Zones.Select(z => new { z.ZoneName, z.Latitude, z.Longitude }));
+            const picker = EHMap.picker(zoneMap, {
+                lat: start.lat, lng: start.lng, zoom: 16,
+                latInput: document.getElementById("zoneLat"), lngInput: document.getElementById("zoneLng")
+            });
+            picker.setArea({ lat: start.lat, lng: start.lng, radius: parseInt(radius.value, 10) });
+            zones.forEach(z => L.circleMarker([z.latitude, z.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: "#0d0d0d", fillOpacity: 1 })
+                .bindTooltip(ehEscape(z.zoneName), { permanent: true, direction: "top", offset: [0, -6] }).addTo(picker.map));
+        })();
+    </script>
+}

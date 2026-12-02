@@ -1,0 +1,18 @@
+@model EventHero.Application.Incidents.IncidentDto
+@* One report shown as an entry pass. Used on "My reports". *@
+<a class="eh-pass" asp-controller="Visitor" asp-action="Details" asp-route-id="@Model.IncidentId">
+    <div class="eh-pass-band eh-band-@Model.Priority"></div>
+    <div class="eh-pass-body">
+        <div class="eh-pass-top">
+            @Html.PassCode(Model.ReferenceNumber)
+            <span class="eh-sign eh-sign-@Model.Status">@Html.StatusText(Model.Status)</span>
+        </div>
+        <p class="eh-pass-title">@Model.Title</p>
+        <div class="eh-pass-meta">
+            <span>@Model.CategoryName</span>
+            @if (Model.ZoneName != null) { <span><i class="ti ti-map-pin" aria-hidden="true"></i> @Model.ZoneName</span> }
+            <span>@Model.EventName</span>
+            <span>@Model.CreatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</span>
+        </div>
+    </div>
+</a>

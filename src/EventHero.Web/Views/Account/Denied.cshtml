@@ -1,0 +1,7 @@
+@{
+    ViewData["Title"] = "Not allowed";
+}
+<div class="eh-empty">
+    <strong>Not allowed</strong>
+    <p>@(ViewData["Why"] ?? "This page is for another role.") <a asp-controller="Home" asp-action="Index">Go to your page</a></p>
+</div>

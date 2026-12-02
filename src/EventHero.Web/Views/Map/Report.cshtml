@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Send a report";
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="stylesheet" href="~/css/map.css" asp-append-version="true" />
+}
+
+<h1 class="h3 mb-3">Send a report</h1>
+
+<partial name="_LoginBox" model="@("visitorLogin")" />
+
+<form id="reportForm" class="row g-3" novalidate>
+    <div class="col-md-5">
+        <div class="mb-2">
+            <label class="form-label" for="eventId">Event</label>
+            <select id="eventId" class="form-select" required></select>
+        </div>
+        <div class="mb-2">
+            <label class="form-label" for="categoryId">Type</label>
+            <select id="categoryId" class="form-select" required></select>
+        </div>
+        <div class="mb-2">
+            <label class="form-label" for="title">Title</label>
+            <input id="title" class="form-control" maxlength="100" required placeholder="e.g. Child crying alone" />
+        </div>
+        <div class="mb-2">
+            <label class="form-label" for="description">What happened?</label>
+            <textarea id="description" class="form-control" rows="3" maxlength="1000" required></textarea>
+        </div>
+        <div class="mb-2">
+            <label class="form-label" for="locationDetails">Place details</label>
+            <input id="locationDetails" class="form-control" maxlength="200" placeholder="Filled from the map, you can edit it" />
+        </div>
+        <button id="send" class="btn btn-primary" disabled>Send report</button>
+        <div id="formMsg" class="small mt-2"></div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="input-group input-group-sm mb-2">
+            <input id="search" class="form-control" placeholder="Search a place (e.g. Gate 5)" />
+            <button id="searchBtn" type="button" class="btn btn-outline-secondary">Find</button>
+        </div>
+        <div id="map" class="eh-map eh-map-small"></div>
+        <p class="small text-muted mt-1" id="spot">Click the map to choose the exact spot.</p>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="~/js/map-report.js" asp-append-version="true"></script>
+}

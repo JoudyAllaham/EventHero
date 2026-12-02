@@ -1,0 +1,6 @@
+@EventHero.API_HostAddress = http://localhost:5188
+
+GET {{EventHero.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

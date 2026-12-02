@@ -1,0 +1,48 @@
+@model EventHero.Application.Auth.RegisterRequest
+@{
+    ViewData["Title"] = "Create account";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+        <div class="eh-pass">
+            <div class="eh-pass-band" style="background: var(--signal)"></div>
+            <div class="eh-pass-body">
+                <div class="eh-pass-top">
+                    <span class="eh-sign-font">New visitor</span>
+                    <span class="eh-code eh-muted">EVENTHERO</span>
+                </div>
+                <h1 class="mb-1">Create account</h1>
+                <p class="eh-muted">Your phone number is your ID: one number, one account, for every event.</p>
+
+                <form asp-action="Register" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label">Full name</label>
+                        <input asp-for="FullName" class="form-control" autocomplete="name" />
+                        <span asp-validation-for="FullName" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PhoneNumber" class="form-label">Phone number</label>
+                        <input asp-for="PhoneNumber" class="form-control" type="tel" autocomplete="tel" inputmode="tel" placeholder="+974 5000 0000" />
+                        <span asp-validation-for="PhoneNumber" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label">Email</label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="email" inputmode="email" />
+                        <span asp-validation-for="Email" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control" type="password" autocomplete="new-password" />
+                        <div class="eh-field-help">At least 8 characters, with a capital letter and a number.</div>
+                        <span asp-validation-for="Password" class="field-validation-error"></span>
+                    </div>
+                    <button type="submit" class="eh-btn eh-btn-block">Create account</button>
+                </form>
+
+                <p class="mt-3 mb-0 text-center">Already have an account? <a asp-action="Login">Log in</a></p>
+            </div>
+        </div>
+    </div>
+</div>

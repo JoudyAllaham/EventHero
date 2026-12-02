@@ -1,0 +1,37 @@
+@model ChatViewModel
+@using System.Security.Claims
+@{
+    var me = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var boxId = "chat-" + Model.IncidentId;
+}
+@* Day 19: one chat per report. The visitor, the control room and the team talk here, live. *@
+@if (Model.Folded)
+{
+    @:<details class="eh-chat-fold"><summary><i class="ti ti-messages" aria-hidden="true"></i> Chat <span class="eh-chat-count" hidden></span></summary>
+}
+<section class="eh-chat @(Model.Folded ? "" : "eh-panel")" id="@boxId" data-incident="@Model.IncidentId" data-me="@me" aria-label="Chat of this report">
+    @if (!Model.Folded)
+    {
+        <div class="eh-panel-title"><i class="ti ti-messages" aria-hidden="true"></i> Chat with the control room and the team</div>
+    }
+    <ol class="eh-chat-list" aria-live="polite">
+        <li class="eh-chat-empty">Loading the chat...</li>
+    </ol>
+    @if (Model.CanWrite)
+    {
+        <form class="eh-chat-form" autocomplete="off">
+            <label class="visually-hidden" for="@boxId-text">Message</label>
+            <input id="@boxId-text" class="form-control" maxlength="500" placeholder="Write a message..." required />
+            <button class="eh-btn eh-btn-ink" type="submit" aria-label="Send"><i class="ti ti-send" aria-hidden="true"></i></button>
+        </form>
+        <p class="eh-chat-error" role="alert" hidden></p>
+    }
+    else
+    {
+        <p class="eh-muted small mb-0">This report is closed, so its chat is read-only.</p>
+    }
+</section>
+@if (Model.Folded)
+{
+    @:</details>
+}

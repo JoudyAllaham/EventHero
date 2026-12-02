@@ -1,0 +1,137 @@
+@model TeamsPageViewModel
+@{
+    ViewData["Title"] = "Teams";
+    var ev = Model.Event;
+}
+
+@if (ev == null)
+{
+    <div class="eh-panel eh-empty"><strong>No event yet</strong><p>The Super Admin gives each event its Admin.</p></div>
+    return;
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>Teams</h1>
+        <p>@ev.EventName &middot; each department has groups in different places. The closest free group gets the task.</p>
+    </div>
+    @if (Model.Events.Count > 1)
+    {
+        <form method="get" class="m-0">
+            <select name="eventId" class="form-select" onchange="this.form.submit()" aria-label="Event">
+                @foreach (var e in Model.Events)
+                {
+                    <option value="@e.EventId" selected="@(e.EventId == ev.EventId)">@e.EventName</option>
+                }
+            </select>
+        </form>
+    }
+</div>
+
+@* The board: the numbers the Admin needs at a glance *@
+<div class="eh-board">
+    <div class="eh-board-cell"><span>Departments</span><b>@Model.Departments.Count</b></div>
+    <div class="eh-board-cell"><span>Groups</span><b>@Model.Departments.Sum(d => d.Groups.Count)</b></div>
+    <div class="eh-board-cell"><span>Members</span><b>@Model.Departments.Sum(d => d.Members)</b></div>
+    <div class="eh-board-cell"><span>Rating</span><b>@(Model.Reviews?.Count > 0 ? Model.Reviews.Average.ToString("0.0") : "-")</b></div>
+</div>
+
+@if (Model.Departments.Count == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No teams yet</strong><p>Teams are added for each event.</p></div>
+}
+
+<div class="row g-3">
+    @foreach (var d in Model.Departments)
+    {
+        <div class="col-12 col-lg-6">
+            <section class="eh-panel eh-dept" aria-label="@d.Name team">
+                <div class="eh-panel-title d-flex justify-content-between align-items-center">
+                    <span><i class="ti @ViewHelpers.CategoryIcon(d.Name)" aria-hidden="true"></i> @d.Name team</span>
+                    <span class="eh-dept-sum">@d.Groups.Count group@(d.Groups.Count == 1 ? "" : "s") &middot; @d.Members member@(d.Members == 1 ? "" : "s") &middot; <b>@d.Free free</b></span>
+                </div>
+
+                @foreach (var g in d.Groups)
+                {
+                    var t = g.Team;
+                    var state = !t.IsActive ? "Off" : t.Status.ToString();
+                    <div class="eh-group">
+                        <div class="eh-group-top">
+                            <div>
+                                <strong>@t.TeamName</strong>
+                                <div class="eh-muted small"><i class="ti ti-map-pin" aria-hidden="true"></i> @(t.ZoneName ?? "No place set")</div>
+                            </div>
+                            <span class="eh-team-state eh-team-@state">@(state == "Available" ? "Free" : state == "OffDuty" ? "Off duty" : state)</span>
+                        </div>
+
+                        @if (g.Rating != null)
+                        {
+                            <div class="small mb-1">@Html.Stars(g.Rating.Average) @g.Rating.Average.ToString("0.0") <span class="eh-muted">(@g.Rating.Count review@(g.Rating.Count == 1 ? "" : "s"))</span></div>
+                        }
+
+                        <ul class="eh-members">
+                            @foreach (var m in g.Members)
+                            {
+                                <li>
+                                    <i class="ti ti-user" aria-hidden="true"></i> @m.FullName
+                                    <form asp-action="RemoveMember" method="post" class="d-inline m-0" onsubmit="return confirm('Remove @m.FullName from this group?')">
+                                        <input type="hidden" name="teamId" value="@t.TeamId" /><input type="hidden" name="userId" value="@m.UserId" /><input type="hidden" name="eventId" value="@ev.EventId" />
+                                        <button class="eh-link-btn" aria-label="Remove @m.FullName"><i class="ti ti-x" aria-hidden="true"></i></button>
+                                    </form>
+                                </li>
+                            }
+                            @if (g.Members.Count == 0)
+                            {
+                                <li class="eh-muted">No members: this group can't get tasks. Add someone below.</li>
+                            }
+                        </ul>
+
+                        <div class="eh-group-actions">
+                            @{ var free = Model.FieldUsers.Where(u => g.Members.All(m => m.UserId != u.UserId)).ToList(); }
+                            @if (free.Count > 0)
+                            {
+                                <form asp-action="AddMember" method="post" class="eh-inline">
+                                    <input type="hidden" name="teamId" value="@t.TeamId" /><input type="hidden" name="eventId" value="@ev.EventId" />
+                                    <select name="userId" class="form-select" aria-label="Add a member to @t.TeamName">
+                                        @foreach (var u in free) { <option value="@u.UserId">@u.FullName</option> }
+                                    </select>
+                                    <button class="eh-btn eh-btn-sm eh-btn-ghost">Add</button>
+                                </form>
+                            }
+                            @if (t.Status == TeamStatus.OffDuty)
+                            {
+                                <form asp-action="SetStatus" method="post"><input type="hidden" name="teamId" value="@t.TeamId" /><input type="hidden" name="status" value="Available" /><input type="hidden" name="eventId" value="@ev.EventId" /><button class="eh-btn eh-btn-sm">Back on duty</button></form>
+                            }
+                            else if (t.Status == TeamStatus.Available)
+                            {
+                                <form asp-action="SetStatus" method="post"><input type="hidden" name="teamId" value="@t.TeamId" /><input type="hidden" name="status" value="OffDuty" /><input type="hidden" name="eventId" value="@ev.EventId" /><button class="eh-btn eh-btn-sm eh-btn-ghost">Off duty</button></form>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@* Day 19: what visitors said about the teams *@
+<section class="eh-panel mt-3" aria-label="Reviews">
+    <div class="eh-panel-title">What visitors say</div>
+    @if (Model.Reviews == null || Model.Reviews.Count == 0)
+    {
+        <p class="eh-muted mb-0">No reviews yet. After a report is resolved, the visitor can rate the team with 1 to 5 stars.</p>
+    }
+    else
+    {
+        <p class="mb-2">@Html.Stars(Model.Reviews.Average) <b>@Model.Reviews.Average.ToString("0.0")</b> <span class="eh-muted">from @Model.Reviews.Count review@(Model.Reviews.Count == 1 ? "" : "s")</span></p>
+        <ul class="eh-reviews">
+            @foreach (var rv in Model.Reviews.Latest)
+            {
+                <li>
+                    <div>@Html.Stars(rv.Stars) <b>@rv.TeamName</b> <span class="eh-muted small">&middot; @rv.ReviewerName &middot; @rv.CreatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</span></div>
+                    @if (rv.Comment != null) { <p class="mb-0">"@rv.Comment"</p> }
+                </li>
+            }
+        </ul>
+    }
+</section>

@@ -1,0 +1,143 @@
+@model ReportRow
+@using EventHero.Domain.Constants
+@using EventHero.Application.Assignments
+@{
+    // Day 19: the Admin's guide on every open report: how much to trust it, the ONE next step, and why.
+    var r = Model.Report;
+    var eventId = (int)ViewData["EventId"]!;
+    var dept = Departments.For(r.CategoryName);
+    var fix = Model.BestFix;
+    var checker = Model.BestChecker;
+    var fixOut = r.Status is IncidentStatus.Assigned or IncidentStatus.InProgress;
+
+    string Dist(TeamSuggestionDto t) => t.DistanceMeters != null ? $"{t.DistanceMeters:0} m away" : "place not set";
+    string FixWhy(TeamSuggestionDto t) => $"{t.TeamName}: the nearest free {dept} group, {Dist(t)}, {t.MemberCount} member{(t.MemberCount == 1 ? "" : "s")}."
+        + (dept != r.CategoryName ? $" {r.CategoryName} reports go to {dept}." : "");
+    string CheckWhy(TeamSuggestionDto t) => $"{t.TeamName} is the closest free group ({Dist(t)}). They only go and look, then press Real or Fake.";
+
+    var trust = Model.Trust;
+    var level = trust?.Level ?? "";
+}
+<div class="eh-guide">
+    @if (trust != null)
+    {
+        <details class="eh-trust eh-trust-@level">
+            <summary>
+                <span class="eh-trust-meter" aria-hidden="true"><i style="width:@(trust.Score)%"></i></span>
+                <span>Trust: <b>@level</b> @trust.Score/100</span>
+                <span class="eh-trust-why">Why?</span>
+            </summary>
+            <ul>
+                @foreach (var s in trust.Signals)
+                {
+                    <li class="@(s.Good ? "good" : "bad")"><i class="ti @(s.Good ? "ti-circle-check" : "ti-alert-circle")" aria-hidden="true"></i> @s.Text</li>
+                }
+            </ul>
+        </details>
+    }
+
+    <div class="eh-guide-step">
+        <small>Next step</small>
+
+        @if (fixOut)
+        {
+            <p class="eh-guide-head">Nothing to do now. @(Model.FixTeam ?? "The team") is on it.</p>
+            <p class="eh-guide-why">You see every step on the timeline above, and you get a pop-up when it is solved.@(Model.IsChecking ? $" {Model.CheckingTeam} is also checking it." : "")</p>
+        }
+        else if (Model.IsChecking && !Model.IsConfirmed)
+        {
+            <p class="eh-guide-head">Wait: @Model.CheckingTeam is checking if it is real.</p>
+            <p class="eh-guide-why">You get a pop-up with the answer. If you are already sure, you can send the team now.</p>
+            @if (fix != null)
+            {
+                <form asp-action="Dispatch" method="post" class="eh-guide-alt">
+                    <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="fixTeamId" value="@fix.TeamId" />
+                    <button class="eh-btn eh-btn-sm eh-btn-ghost">Send @fix.TeamName now</button>
+                </form>
+            }
+        }
+        else if (fix == null)
+        {
+            <p class="eh-guide-head">No free @dept group right now.</p>
+            <p class="eh-guide-why">All @dept groups are busy. Send the closest group to check it, or wait: a group becomes free when it finishes.</p>
+            @if (checker != null && !Model.IsChecking)
+            {
+                <form asp-action="Dispatch" method="post">
+                    <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="checkTeamId" value="@checker.TeamId" />
+                    <button class="eh-btn eh-btn-sm">Send @checker.TeamName to check</button>
+                </form>
+            }
+        }
+        else if (Model.IsConfirmed)
+        {
+            <p class="eh-guide-head">Confirmed real. Send @fix.TeamName.</p>
+            <p class="eh-guide-why">@FixWhy(fix)</p>
+            <form asp-action="Dispatch" method="post">
+                <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="fixTeamId" value="@fix.TeamId" />
+                <button class="eh-btn eh-btn-sm">Send @fix.TeamName</button>
+            </form>
+        }
+        else if (Model.IsUrgent)
+        {
+            <p class="eh-guide-head">Urgent: send help and a check together.</p>
+            <p class="eh-guide-why">@r.Priority @r.CategoryName: every minute counts, so the team does not wait for the check. @FixWhy(fix)@(checker != null ? " " + CheckWhy(checker) : "")</p>
+            <form asp-action="Dispatch" method="post">
+                <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="fixTeamId" value="@fix.TeamId" />
+                @if (checker != null) { <input type="hidden" name="checkTeamId" value="@checker.TeamId" /> }
+                <button class="eh-btn eh-btn-sm">Send @fix.TeamName@(checker != null ? " + " + checker.TeamName + " to check" : "")</button>
+            </form>
+        }
+        else if (level == "High")
+        {
+            <p class="eh-guide-head">Trust is high: send @fix.TeamName.</p>
+            <p class="eh-guide-why">@FixWhy(fix)</p>
+            <form asp-action="Dispatch" method="post">
+                <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="fixTeamId" value="@fix.TeamId" />
+                <button class="eh-btn eh-btn-sm">Send @fix.TeamName</button>
+            </form>
+        }
+        else
+        {
+            <p class="eh-guide-head">First, check it: send @(checker?.TeamName ?? "a group").</p>
+            <p class="eh-guide-why">@(checker != null ? CheckWhy(checker) : "No free group can check it now.") If it is real, you send @fix.TeamName next.</p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (checker != null)
+                {
+                    <form asp-action="Dispatch" method="post">
+                        <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="checkTeamId" value="@checker.TeamId" />
+                        <button class="eh-btn eh-btn-sm">Send @checker.TeamName to check</button>
+                    </form>
+                }
+                <form asp-action="Dispatch" method="post">
+                    <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" /><input type="hidden" name="fixTeamId" value="@fix.TeamId" />
+                    <button class="eh-btn eh-btn-sm eh-btn-ghost">I'm sure: send @fix.TeamName</button>
+                </form>
+            </div>
+        }
+    </div>
+
+    @* The other choices, smaller: reject, or change the priority *@
+    <div class="eh-guide-more">
+        @if (r.Status is IncidentStatus.New or IncidentStatus.Approved)
+        {
+            <form asp-action="Status" method="post" onsubmit="return confirm('Reject as FAKE? The sender gets a strike (3 strikes = blocked).')">
+                <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="status" value="Rejected" /><input type="hidden" name="fake" value="true" /><input type="hidden" name="eventId" value="@eventId" />
+                <button class="eh-btn eh-btn-sm eh-btn-ghost"><i class="ti ti-ban" aria-hidden="true"></i> Fake</button>
+            </form>
+            <form asp-action="Status" method="post" onsubmit="return confirm('Close it without a team? The visitor will be told.')">
+                <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="status" value="Rejected" /><input type="hidden" name="eventId" value="@eventId" />
+                <button class="eh-btn eh-btn-sm eh-btn-ghost">No team needed</button>
+            </form>
+        }
+        <form asp-action="Priority" method="post" class="eh-inline">
+            <input type="hidden" name="id" value="@r.IncidentId" /><input type="hidden" name="eventId" value="@eventId" />
+            <select name="priority" class="form-select" aria-label="Priority">
+                @foreach (var p in Enum.GetValues<IncidentPriority>())
+                {
+                    <option value="@p" selected="@(p == r.Priority)">@p</option>
+                }
+            </select>
+            <button class="eh-btn eh-btn-sm eh-btn-ghost">Set priority</button>
+        </form>
+    </div>
+</div>

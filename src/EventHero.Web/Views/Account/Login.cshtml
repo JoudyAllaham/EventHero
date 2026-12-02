@@ -1,0 +1,37 @@
+@model EventHero.Application.Auth.LoginRequest
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+        <div class="eh-pass">
+            <div class="eh-pass-band" style="background: var(--signal)"></div>
+            <div class="eh-pass-body">
+                <div class="eh-pass-top">
+                    <span class="eh-sign-font">Entry pass</span>
+                    <span class="eh-code eh-muted">EVENTHERO</span>
+                </div>
+                <h1 class="mb-1">Log in</h1>
+                <p class="eh-muted">One account for every event you go to.</p>
+
+                <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label">Email</label>
+                        <input asp-for="Email" class="form-control" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" />
+                        <span asp-validation-for="Email" class="field-validation-error"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" />
+                        <span asp-validation-for="Password" class="field-validation-error"></span>
+                    </div>
+                    <button type="submit" class="eh-btn eh-btn-block">Log in</button>
+                </form>
+
+                <p class="mt-3 mb-0 text-center">New here? <a asp-action="Register">Create a visitor account</a></p>
+            </div>
+        </div>
+    </div>
+</div>

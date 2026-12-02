@@ -1,0 +1,165 @@
+@using System.Security.Claims
+@inject IConfiguration Config
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
+    var isTeam = User.IsInRole("FieldTeam");
+    var isVisitor = User.IsInRole("Visitor");
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : "";
+    // The API token is given to this page's JavaScript only for the live parts (map, pop-ups)
+    var token = signedIn ? User.FindFirstValue("access_token") : null;
+    // Day 19: big-screen mode hides the menus
+    var bigScreen = ViewData["BigScreen"] as bool? == true;
+    // Day 19: Arabic (right to left) or English, from the language cookie
+    var arabic = Context.Request.Cookies["eh.lang"] == "ar";
+    var here = Context.Request.Path + Context.Request.QueryString;
+}
+<!DOCTYPE html>
+<html lang="@(arabic ? "ar" : "en")" dir="@(arabic ? "rtl" : "ltr")" class="@(arabic ? "eh-translating" : "")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0d0d" />
+    <title>@ViewData["Title"] - EventHero</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Urbanist:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+    @if (arabic)
+    {
+        @* Day 19: Bootstrap's own right-to-left file (already in the project), and hide the page until it is in Arabic *@
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.rtl.min.css" />
+        <style>.eh-translating body { visibility: hidden; }</style>
+    }
+    else
+    {
+        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    }
+    @* Real icons (Tabler Icons, free), never emoji *@
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body data-api="@Config["Api:BaseUrl"]" data-token="@token" class="@(bigScreen ? "eh-bigscreen" : signedIn ? "eh-has-tabbar" : "")">
+    @* Moving lime smoke behind every page (only CSS) *@
+    <div class="eh-smoke" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    @if (!bigScreen) {
+    <header class="eh-appbar">
+        <div class="container">
+            <a class="eh-brand" asp-controller="Home" asp-action="Index"><span class="eh-logo" aria-hidden="true"></span>EventHero</a>
+
+            @if (signedIn)
+            {
+                <nav class="eh-topnav" aria-label="Main">
+                    @if (isVisitor)
+                    {
+                        <a class="@Active("Visitor", "Report")" asp-controller="Visitor" asp-action="Report">Report</a>
+                        <a class="@Active("Visitor", "Index")" asp-controller="Visitor" asp-action="Index">My reports</a>
+                    }
+                    @if (isAdmin)
+                    {
+                        <a class="@Active("ControlRoom")" asp-controller="ControlRoom" asp-action="Index">Control room</a>
+                        <a class="@Active("Map")" asp-controller="Map" asp-action="Index">Event map</a>
+                        <a class="@Active("Teams")" asp-controller="Teams" asp-action="Index">Teams</a>
+                        <a class="@Active("Analytics")" asp-controller="Analytics" asp-action="Index">Analytics</a>
+                        @if (User.IsInRole("SuperAdmin"))
+                        {
+                            <a class="@Active("Events")" asp-controller="Events" asp-action="Index">Events</a>
+                        }
+                    }
+                    @if (isTeam)
+                    {
+                        <a class="@Active("Team")" asp-controller="Team" asp-action="Index">My tasks</a>
+                    }
+                </nav>
+            }
+
+            <div class="eh-appbar-right">
+                @* Day 19: language switch *@
+                <a class="eh-lang" asp-controller="Home" asp-action="Lang" asp-route-code="@(arabic ? "en" : "ar")" asp-route-returnUrl="@here"
+                   lang="@(arabic ? "en" : "ar")" title="@(arabic ? "English" : "العربية")"><i class="ti ti-language" aria-hidden="true"></i> <span translate="no">@(arabic ? "English" : "عربي")</span></a>
+                @if (signedIn)
+                {
+                    <span class="eh-user">@User.Identity!.Name</span>
+                    @* Day 13: the bell with the number of unread notifications *@
+                    <div class="eh-bell-wrap" id="eh-bell-wrap" hidden>
+                        <button type="button" class="eh-bell" id="eh-bell" aria-label="Notifications">
+                            <i class="ti ti-bell" aria-hidden="true"></i> <span class="badge rounded-pill" id="eh-bell-count" hidden>0</span>
+                        </button>
+                        <div class="eh-bell-panel card shadow" id="eh-bell-panel" hidden>
+                            <div class="card-header d-flex justify-content-between align-items-center py-2">
+                                <strong class="small">Notifications</strong>
+                                <button type="button" class="btn btn-link btn-sm p-0" id="eh-read-all">Mark all as read</button>
+                            </div>
+                            <div class="list-group list-group-flush eh-bell-list" id="eh-bell-list"></div>
+                        </div>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        <button type="submit" class="btn btn-link btn-sm">Log out</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="eh-btn eh-btn-sm" asp-controller="Account" asp-action="Login">Log in</a>
+                }
+            </div>
+        </div>
+    </header>
+    }
+
+    <main class="container">
+        @if (TempData["FlashMessage"] is string flash)
+        {
+            var ok = TempData["FlashOk"] as bool? ?? true;
+            <div class="eh-alert @(ok ? "eh-alert-ok" : "eh-alert-bad")" role="status">@flash</div>
+        }
+        @RenderBody()
+    </main>
+
+    @* Phones: the main places are one thumb away *@
+    @if (signedIn && !bigScreen)
+    {
+        <nav class="eh-tabbar" aria-label="Main">
+            @if (isVisitor)
+            {
+                <a class="@Active("Visitor", "Report")" asp-controller="Visitor" asp-action="Report"><i class="ti ti-plus eh-ico" aria-hidden="true"></i>Report</a>
+                <a class="@Active("Visitor", "Index")" asp-controller="Visitor" asp-action="Index"><i class="ti ti-ticket eh-ico" aria-hidden="true"></i>My reports</a>
+            }
+            @if (isAdmin)
+            {
+                <a class="@Active("ControlRoom")" asp-controller="ControlRoom" asp-action="Index"><i class="ti ti-chart-bar eh-ico" aria-hidden="true"></i>Board</a>
+                <a class="@Active("Map")" asp-controller="Map" asp-action="Index"><i class="ti ti-map eh-ico" aria-hidden="true"></i>Map</a>
+                <a class="@Active("Teams")" asp-controller="Teams" asp-action="Index"><i class="ti ti-users-group eh-ico" aria-hidden="true"></i>Teams</a>
+                <a class="@Active("Analytics")" asp-controller="Analytics" asp-action="Index"><i class="ti ti-chart-line eh-ico" aria-hidden="true"></i>Analytics</a>
+                @if (User.IsInRole("SuperAdmin"))
+                {
+                    <a class="@Active("Events")" asp-controller="Events" asp-action="Index"><i class="ti ti-calendar-event eh-ico" aria-hidden="true"></i>Events</a>
+                }
+            }
+            @if (isTeam)
+            {
+                <a class="@Active("Team", "Index")" asp-controller="Team" asp-action="Index"><i class="ti ti-clipboard-list eh-ico" aria-hidden="true"></i>My tasks</a>
+                <a class="@Active("Team", "LostChildren")" asp-controller="Team" asp-action="LostChildren"><i class="ti ti-user-search eh-ico" aria-hidden="true"></i>Lost children</a>
+            }
+        </nav>
+    }
+
+    @if (arabic)
+    {
+        <script src="~/js/eh-i18n.js" asp-append-version="true"></script>
+    }
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @* Day 13: live pop-ups (SignalR) on every page *@
+    <div id="eh-toasts" class="eh-toasts" aria-live="polite"></div>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+    <script src="~/js/eh-api.js" asp-append-version="true"></script>
+    <script src="~/js/eh-notify.js" asp-append-version="true"></script>
+    <script src="~/js/eh-chat.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

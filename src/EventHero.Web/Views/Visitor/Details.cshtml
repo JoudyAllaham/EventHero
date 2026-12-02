@@ -1,0 +1,194 @@
+﻿@model ReportDetailsViewModel
+@{
+    var r = Model.Report;
+    ViewData["Title"] = r.ReferenceNumber;
+    var rejected = r.Status is IncidentStatus.Rejected;
+    var sentKind = TempData["JustSent"]?.ToString(); // "report" or "child" right after sending
+    var justSent = sentKind != null;
+    var isChild = sentKind == "child";
+    var after = Model.Photos.Where(p => p.ImageType == ImageType.After).ToList();
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+@* Right after sending: a full-screen "Report sent" for a few seconds, then this page shows *@
+@if (justSent)
+{
+    <div class="eh-sent" id="eh-sent" role="alertdialog" aria-modal="true" aria-labelledby="eh-sent-title">
+        <div class="eh-sent-check"><i class="ti ti-check" aria-hidden="true"></i></div>
+        <h1 id="eh-sent-title">@(isChild ? "Alert sent" : "Report sent")</h1>
+        <span class="eh-code">@r.ReferenceNumber</span>
+        <div class="eh-sent-next">
+            <small>What happens next</small>
+            @if (isChild)
+            {
+                <text>Every team at the event got the photo and is looking now. Stay where you are if you can. You get a pop-up the moment your child is found.</text>
+            }
+            else
+            {
+                <text>The control room checks it now. You will see every step here.</text>
+                <b>Step 1 of 5</b>
+            }
+        </div>
+        <button type="button" class="eh-btn eh-btn-ink" id="eh-sent-go">Follow my report <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+        <div class="eh-sent-auto">Opens by itself in a few seconds</div>
+    </div>
+}
+
+<a asp-action="Index" class="d-inline-block mb-2">&larr; My reports</a>
+
+<div class="eh-pass">
+    <div class="eh-pass-band eh-band-@r.Priority"></div>
+    <div class="eh-pass-body">
+        <div class="eh-pass-top">
+            @Html.PassCode(r.ReferenceNumber)
+            <span class="eh-sign eh-sign-@r.Status">@Html.StatusText(r.Status)</span>
+        </div>
+        <h1 class="h2 mb-1" style="text-transform:none">@r.Title</h1>
+        <div class="eh-pass-meta mb-2">
+            <span>@r.CategoryName</span>
+            <span class="eh-sign eh-sign-@r.Priority">@r.Priority</span>
+            <span>@r.EventName</span>
+            @if (r.ZoneName != null) { <span><i class="ti ti-map-pin" aria-hidden="true"></i> @r.ZoneName</span> }
+        </div>
+        <p class="mb-0">@r.Description</p>
+    </div>
+</div>
+
+@* The timeline: the same box the admin and the team see *@
+<div class="eh-panel" id="journey" data-live-incident="@r.IncidentId">
+    <div class="eh-panel-title">Your report's journey <span class="eh-live-dot" title="Updates by itself"><span class="visually-hidden">Live</span></span></div>
+    @if (rejected)
+    {
+        <p class="mb-0"><span class="eh-sign eh-sign-Rejected">Not accepted</span></p>
+        <p class="mt-2 mb-0 eh-muted">@(Model.Updates.LastOrDefault()?.Note ?? "The control room did not accept this report.")</p>
+    }
+    else
+    {
+        <partial name="_Timeline" model="new TimelineViewModel(r.Status, r.CreatedAt, Model.Updates)" />
+    }
+</div>
+
+@* Day 19: once it is solved, the visitor rates the team (1-5 stars + a short review) *@
+@if (r.Status is IncidentStatus.Resolved or IncidentStatus.Closed)
+{
+    <div class="eh-panel eh-rate" id="rate">
+        @if (Model.Review is { } rv)
+        {
+            <div class="eh-panel-title">Your review</div>
+            <p class="mb-1">@Html.Stars(rv.Stars) for <b>@rv.TeamName</b></p>
+            @if (rv.Comment != null) { <p class="mb-2">"@rv.Comment"</p> }
+            <a asp-action="Reviews" asp-route-eventId="@r.EventId">See what others said about @r.EventName</a>
+        }
+        else
+        {
+            <div class="eh-panel-title">How did the team do?</div>
+            <p class="eh-muted mb-2">Your stars help the control room and the next visitors. It takes 5 seconds.</p>
+            <form asp-action="Rate" asp-route-id="@r.IncidentId" method="post">
+                <fieldset class="eh-star-pick">
+                    <legend class="visually-hidden">Stars, 1 to 5</legend>
+                    @for (var i = 5; i >= 1; i--)
+                    {
+                        <input type="radio" name="stars" id="star-@i" value="@i" /><label for="star-@i" title="@i star@(i == 1 ? "" : "s")"><i class="ti ti-star-filled" aria-hidden="true"></i><span class="visually-hidden">@i star@(i == 1 ? "" : "s")</span></label>
+                    }
+                </fieldset>
+                <label class="form-label small mt-2" for="comment">What did the team do? (optional)</label>
+                <textarea class="form-control" id="comment" name="comment" maxlength="500" rows="2" placeholder="They came in 3 minutes and were very kind"></textarea>
+                <button class="eh-btn mt-2">Send my review</button>
+            </form>
+        }
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+
+        @* Day 19: the chat of this report *@
+        <partial name="_Chat" model="new ChatViewModel(r.IncidentId, r.Status is not (IncidentStatus.Closed or IncidentStatus.Rejected))" />
+    </div>
+
+    <div class="col-12 col-lg-6">
+        @if (after.Count > 0)
+        {
+            <div class="eh-panel">
+                <div class="eh-panel-title">Fixed: the team's photo</div>
+                <div class="eh-photos">
+                    @foreach (var p in after)
+                    {
+                        <figure><img src="/photos/@r.IncidentId/@p.ImageId" alt="Photo after the fix" loading="lazy" /><figcaption>After</figcaption></figure>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="eh-panel">
+            <div class="eh-panel-title">Where</div>
+            @if (r.Status is IncidentStatus.New or IncidentStatus.Approved or IncidentStatus.Assigned or IncidentStatus.InProgress)
+            {
+                @* Day 19: the team's dot moves on the map while it comes *@
+                <p class="eh-coming" id="coming" hidden><i class="ti ti-run" aria-hidden="true"></i> <span></span></p>
+            }
+            <div id="spot" class="eh-map-mini" data-lat="@r.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-lng="@r.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-cat="@r.CategoryName"></div>
+            @if (r.LocationDetails != null) { <p class="mt-2 mb-0 eh-muted">@r.LocationDetails</p> }
+        </div>
+
+        @{ var before = Model.Photos.Where(p => p.ImageType == ImageType.Before).ToList(); }
+        @if (before.Count > 0)
+        {
+            <div class="eh-panel">
+                <div class="eh-panel-title">Your photos</div>
+                <div class="eh-photos">
+                    @foreach (var p in before)
+                    {
+                        <figure><img src="/photos/@r.IncidentId/@p.ImageId" alt="Your photo" loading="lazy" /><figcaption>@(p.IsLivePhoto ? "Live photo" : "From your device")</figcaption></figure>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="~/js/eh-map.js" asp-append-version="true"></script>
+    <script>
+        const s = document.getElementById("spot");
+        const spotMap = EHMap.spot(s, parseFloat(s.dataset.lat), parseFloat(s.dataset.lng), s.dataset.cat);
+
+        // Day 19: "the team is coming": ask every 10 seconds where the team is, and move its dot
+        const coming = document.getElementById("coming");
+        if (coming && window.EH) {
+            let dot = null;
+            const T = window.ehT || (x => x);
+            async function where() {
+                try {
+                    const t = await EH.call("GET", "api/incidents/@r.IncidentId/team-location");
+                    if (!t) { coming.hidden = true; return; }
+                    coming.hidden = false;
+                    const text = coming.querySelector("span");
+                    if (t.meters == null) { text.textContent = T("{0} got your report and is getting ready.").replace("{0}", t.teamName); return; }
+                    text.textContent = t.meters <= 30
+                        ? T("{0} is here.").replace("{0}", t.teamName)
+                        : T("{0} is {1} m away, about {2} min.").replace("{0}", t.teamName).replace("{1}", t.meters).replace("{2}", t.minutes);
+                    if (!dot) {
+                        dot = L.circleMarker([t.latitude, t.longitude], { radius: 9, color: "#0d0d0d", weight: 3, fillColor: "#d7f204", fillOpacity: 1 })
+                            .bindTooltip(t.teamName).addTo(spotMap);
+                        spotMap.fitBounds([[t.latitude, t.longitude], [parseFloat(s.dataset.lat), parseFloat(s.dataset.lng)]], { padding: [30, 30], maxZoom: 18 });
+                    } else dot.setLatLng([t.latitude, t.longitude]);
+                } catch { /* try again next time */ }
+            }
+            where();
+            setInterval(where, 10000);
+        }
+
+        // "Report sent" screen: the button closes it, and it also goes away by itself after 5 seconds
+        const sent = document.getElementById("eh-sent");
+        if (sent) {
+            const close = () => { sent.classList.add("eh-gone"); setTimeout(() => sent.remove(), 300); };
+            document.getElementById("eh-sent-go").addEventListener("click", close);
+            document.getElementById("eh-sent-go").focus();
+            setTimeout(close, 5000);
+        }
+    </script>
+}

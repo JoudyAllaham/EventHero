@@ -1,0 +1,74 @@
+﻿@model VisitorHomeViewModel
+@{
+    ViewData["Title"] = "My reports";
+    var open = Model.Reports.Where(r => r.Status is not (IncidentStatus.Resolved or IncidentStatus.Closed or IncidentStatus.Rejected)).ToList();
+    var done = Model.Reports.Except(open).ToList();
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>My reports</h1>
+        <p>Only the reports you sent. Tap one to follow it.</p>
+    </div>
+    <a class="eh-btn d-none d-lg-inline-flex" asp-action="Report">+ New report</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-8">
+        @if (Model.Reports.Count == 0)
+        {
+            <div class="eh-panel eh-empty">
+                <strong>No reports yet</strong>
+                <p>If you see a problem at the event, tell us. It takes under a minute.</p>
+                <a class="eh-btn" asp-action="Report">+ New report</a>
+            </div>
+        }
+        @if (open.Count > 0)
+        {
+            <h2 class="mb-2">Open (@open.Count)</h2>
+            foreach (var r in open) { <partial name="_ReportPass" model="r" /> }
+        }
+        @if (done.Count > 0)
+        {
+            <h2 class="mt-3 mb-2 eh-muted">Finished (@done.Count)</h2>
+            foreach (var r in done) { <partial name="_ReportPass" model="r" /> }
+        }
+    </div>
+
+    <div class="col-12 col-lg-4">
+        @* Day 19: each event the visitor reported in has its team reviews *@
+        @{ var myEvents = Model.Reports.GroupBy(r => r.EventId).Select(g => g.First()).ToList(); }
+        @if (myEvents.Count > 0)
+        {
+            <div class="eh-panel">
+                <div class="eh-panel-title">Team reviews</div>
+                <ul class="list-unstyled mb-0">
+                    @foreach (var e in myEvents)
+                    {
+                        <li class="mb-1"><i class="ti ti-star" aria-hidden="true"></i> <a asp-action="Reviews" asp-route-eventId="@e.EventId">@e.EventName</a></li>
+                    }
+                </ul>
+            </div>
+        }
+        <div class="eh-panel">
+            <div class="eh-panel-title">Latest notifications</div>
+            @if (Model.Notifications.Count == 0)
+            {
+                <p class="eh-muted mb-0">Nothing yet. When your report moves, you see it here and as a pop-up.</p>
+            }
+            else
+            {
+                <ul class="eh-journey">
+                    @foreach (var n in Model.Notifications)
+                    {
+                        <li class="@(n.IsRead ? "done" : "now")">
+                            <strong>@n.Title</strong>
+                            <div>@n.Message</div>
+                            <small>@n.CreatedAt.ToLocalTime().ToString("dd MMM, HH:mm")</small>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>

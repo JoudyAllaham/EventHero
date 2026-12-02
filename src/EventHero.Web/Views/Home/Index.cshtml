@@ -1,0 +1,36 @@
+﻿@{
+    ViewData["Title"] = "Safer events";
+}
+
+<section class="eh-hero">
+    <h1>Report it in<br /><em>one minute.</em></h1>
+    <p>At any event, if something goes wrong, tell us. The control room sees it on the map, and the nearest team is on the way.</p>
+    <div class="eh-types" aria-label="Event types">
+        <span>Matches</span><span>Concerts</span><span>Festivals</span><span>Expos</span><span>Marathons</span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="eh-btn" asp-controller="Account" asp-action="Register">Create account</a>
+        <a class="eh-btn eh-btn-ghost" asp-controller="Account" asp-action="Login">Log in</a>
+    </div>
+</section>
+
+<div class="row g-3 mt-3">
+    <div class="col-12 col-md-4">
+        <div class="eh-panel h-100">
+            <div class="eh-panel-title">1 &middot; Report</div>
+            Choose the type, tap the spot on the map, add a photo. Done.
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="eh-panel h-100">
+            <div class="eh-panel-title">2 &middot; We see it live</div>
+            The control room gets it instantly, with an AI suggestion for the type and the priority.
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="eh-panel h-100">
+            <div class="eh-panel-title">3 &middot; Follow it</div>
+            Accepted, on the way, arrived, resolved: you see every step, like a delivery.
+        </div>
+    </div>
+</div>

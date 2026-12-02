@@ -1,0 +1,43 @@
+@model EventReviewsViewModel
+@{
+    var rv = Model.Reviews;
+    ViewData["Title"] = "Reviews - " + rv.EventName;
+}
+
+<a asp-action="Index" class="d-inline-block mb-2">&larr; My reports</a>
+
+<div class="eh-page-head">
+    <div>
+        <h1>@rv.EventName</h1>
+        <p>How visitors rated the teams that helped them.</p>
+    </div>
+</div>
+
+@if (rv.Count == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No reviews yet</strong><p>After your report is resolved, you can rate the team with 1 to 5 stars.</p></div>
+    return;
+}
+
+<div class="eh-panel">
+    <p class="mb-2 eh-big-stars">@Html.Stars(rv.Average) <b>@rv.Average.ToString("0.0")</b> <span class="eh-muted">from @rv.Count review@(rv.Count == 1 ? "" : "s")</span></p>
+    <ul class="eh-reviews mb-0">
+        @foreach (var t in rv.Teams)
+        {
+            <li>@Html.Stars(t.Average) <b>@t.TeamName</b> <span class="eh-muted small">@t.Average.ToString("0.0") &middot; @t.Count review@(t.Count == 1 ? "" : "s")</span></li>
+        }
+    </ul>
+</div>
+
+<div class="eh-panel">
+    <div class="eh-panel-title">Latest reviews</div>
+    <ul class="eh-reviews mb-0">
+        @foreach (var x in rv.Latest)
+        {
+            <li>
+                <div>@Html.Stars(x.Stars) <b>@x.TeamName</b> <span class="eh-muted small">&middot; @x.ReviewerName &middot; @x.CreatedAt.ToLocalTime().ToString("dd MMM")</span></div>
+                @if (x.Comment != null) { <p class="mb-0">"@x.Comment"</p> }
+            </li>
+        }
+    </ul>
+</div>

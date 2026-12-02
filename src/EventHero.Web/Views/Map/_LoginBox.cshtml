@@ -1,0 +1,17 @@
+@* A small login box for the map pages (the real login pages come on Days 15-16) *@
+<div id="@Model" class="eh-login card mb-3">
+    <div class="card-body py-2">
+        <div class="eh-login-form">
+            <form class="row g-2 align-items-center" autocomplete="on">
+                <div class="col-sm-4"><input name="email" type="email" class="form-control form-control-sm" placeholder="Email" required /></div>
+                <div class="col-sm-4"><input name="password" type="password" class="form-control form-control-sm" placeholder="Password" required /></div>
+                <div class="col-sm-2"><button class="btn btn-sm btn-primary w-100">Log in</button></div>
+                <div class="col-12 text-danger small eh-login-msg"></div>
+            </form>
+        </div>
+        <div class="eh-login-done d-flex justify-content-between align-items-center" hidden>
+            <span class="small">Logged in as <strong class="eh-login-name"></strong></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary eh-logout">Log out</button>
+        </div>
+    </div>
+</div>

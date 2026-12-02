@@ -1,0 +1,182 @@
+﻿@model ControlRoomViewModel
+@{
+    ViewData["Title"] = "Control room";
+    var ev = Model.Event;
+    var b = Model.Board;
+    var missing = Model.LostChildren.Where(c => !c.IsFound).ToList();
+    if (ev != null) ViewData["EventId"] = ev.EventId; // used by the guide on each card
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+@if (ev == null)
+{
+    <div class="eh-panel eh-empty"><strong>No event yet</strong><p>The Super Admin gives each event its Admin.</p></div>
+    return;
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>@ev.EventName</h1>
+        <p>@ev.Venue &middot; @(ev.IsRunningNow ? "Live now" : "Not running now")</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <a class="eh-btn eh-btn-sm eh-btn-ghost" asp-action="Screen" asp-route-eventId="@ev.EventId"><i class="ti ti-device-desktop" aria-hidden="true"></i> Big screen</a>
+        @if (b?.Weather is { } w)
+        {
+            <span class="eh-weather @(w.IsHeatAlert ? "text-danger" : "")" title="Checked @w.CheckedAt.ToLocalTime().ToString("HH:mm")">
+                <i class="ti ti-temperature" aria-hidden="true"></i> @w.TemperatureC.ToString("0")&deg;C <span class="eh-muted fw-normal">feels @w.FeelsLikeC.ToString("0")&deg;</span>
+            </span>
+        }
+        @if (Model.Events.Count > 1)
+        {
+            <form method="get" class="m-0">
+                <select name="eventId" class="form-select" onchange="this.form.submit()" aria-label="Event">
+                    @foreach (var e in Model.Events)
+                    {
+                        <option value="@e.EventId" selected="@(e.EventId == ev.EventId)">@e.EventName</option>
+                    }
+                </select>
+            </form>
+        }
+    </div>
+</div>
+
+@* Live: when a pop-up arrives, offer a refresh instead of moving the screen under the Admin's finger *@
+<div class="eh-alert eh-alert-ok eh-new-banner justify-content-between align-items-center" id="newBanner" role="status">
+    <span>New activity at the event.</span>
+    <a class="eh-btn eh-btn-sm eh-btn-ink" href="?eventId=@ev.EventId">Refresh</a>
+</div>
+
+@* The live board *@
+<div class="eh-board">
+    <div class="eh-board-cell"><span>Total</span><b>@(b?.TotalReports ?? 0)</b></div>
+    <div class="eh-board-cell"><span>New</span><b>@(b?.NewReports ?? 0)</b></div>
+    <div class="eh-board-cell @(b?.OpenCriticalReports > 0 ? "eh-hot" : "")"><span>Critical open</span><b>@(b?.OpenCriticalReports ?? 0)</b></div>
+    <div class="eh-board-cell @(missing.Count > 0 ? "eh-hot" : "")"><span>Lost children</span><b>@missing.Count</b></div>
+</div>
+
+@if (missing.Count > 0)
+{
+    <div class="eh-panel" style="box-shadow: inset 0 0 0 3px var(--critical)">
+        <div class="eh-panel-title text-danger"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Missing children</div>
+        <div class="row g-2">
+            @foreach (var c in missing)
+            {
+                <div class="col-12 col-md-6">
+                    <div class="d-flex gap-3 align-items-center">
+                        @if (c.PhotoUrl != null)
+                        {
+                            var parts = c.PhotoUrl.Split('/');
+                            <img src="/photos/@parts[2]/@parts[4]" alt="Photo of @c.ChildName" style="width:72px;height:72px;object-fit:cover;border-radius:10px" />
+                        }
+                        <div class="flex-grow-1">
+                            <strong>@c.ChildName, @c.Age</strong> <span class="eh-code eh-muted">@c.ReferenceNumber</span>
+                            <div class="small">@c.Clothes@(c.LastSeenZoneName != null ? " · last seen " + c.LastSeenZoneName : "")</div>
+                        </div>
+                        <form asp-action="Found" method="post" class="m-0">
+                            <input type="hidden" name="id" value="@c.IncidentId" /><input type="hidden" name="eventId" value="@ev.EventId" />
+                            <button class="eh-btn eh-btn-ok eh-btn-sm">Found</button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-5 order-xl-2">
+        <div class="eh-panel">
+            <div class="eh-panel-title d-flex justify-content-between">
+                <span>Live map &middot; heat = last 30 min</span>
+                <a asp-controller="Map" asp-action="Index">Full map</a>
+            </div>
+            <div id="board" class="eh-map eh-map-tall" data-event="@ev.EventId"></div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-7 order-xl-1">
+        <h2 class="mb-2">Reports</h2>
+        @if (Model.Reports.Count == 0)
+        {
+            <div class="eh-panel eh-empty"><strong>All quiet</strong><p>New reports appear here and pop up live.</p></div>
+        }
+        @foreach (var row in Model.Reports)
+        {
+            var r = row.Report;
+            <div class="eh-pass" id="report-@r.IncidentId">
+                <div class="eh-pass-band eh-band-@r.Priority"></div>
+                <div class="eh-pass-body">
+                    <div class="eh-pass-top">
+                        @Html.PassCode(r.ReferenceNumber)
+                        <span class="d-flex gap-1">
+                            <span class="eh-sign eh-sign-@r.Priority">@r.Priority</span>
+                            <span class="eh-sign eh-sign-@r.Status">@Html.StatusText(r.Status)</span>
+                        </span>
+                    </div>
+                    <p class="eh-pass-title">@r.Title</p>
+                    <div class="eh-pass-meta">
+                        <span>@r.CategoryName</span>
+                        @if (r.ZoneName != null) { <span><i class="ti ti-map-pin" aria-hidden="true"></i> @r.ZoneName</span> }
+                        <span>@r.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
+                        <span>@r.ReporterName</span>
+                    </div>
+                    @* Day 19: the same timeline the visitor sees, small *@
+                    @if (r.Status != IncidentStatus.Rejected)
+                    {
+                        <div class="eh-tl-card"><partial name="_Timeline" model="new TimelineViewModel(r.Status, r.CreatedAt, row.Updates, true)" /></div>
+                        <partial name="_Chat" model="new ChatViewModel(r.IncidentId, r.Status is not IncidentStatus.Closed, true)" />
+                    }
+
+                    @if (row.IsOpen)
+                    {
+                        @* What the AI suggests, waiting for the Admin's decision *@
+                        @if (row.CategoryTip is { } ct)
+                        {
+                            <div class="eh-ai-tip d-flex flex-wrap align-items-center gap-2">
+                                <span><b>AI type:</b> @ct.SuggestedCategoryName <span class="eh-muted">(@((ct.Confidence * 100).ToString("0"))% sure) @ct.Reason</span></span>
+                                <span class="ms-auto d-flex gap-1">
+                                    <form asp-action="AiDecision" method="post"><input type="hidden" name="analysisId" value="@ct.AnalysisId" /><input type="hidden" name="accept" value="true" /><input type="hidden" name="eventId" value="@ev.EventId" /><button class="eh-btn eh-btn-sm eh-btn-ink">Accept</button></form>
+                                    <form asp-action="AiDecision" method="post"><input type="hidden" name="analysisId" value="@ct.AnalysisId" /><input type="hidden" name="accept" value="false" /><input type="hidden" name="eventId" value="@ev.EventId" /><button class="eh-btn eh-btn-sm eh-btn-ghost">Ignore</button></form>
+                                </span>
+                            </div>
+                        }
+                        @if (row.PriorityTip is { } pt)
+                        {
+                            <div class="eh-ai-tip d-flex flex-wrap align-items-center gap-2">
+                                <span><b>AI priority:</b> @pt.SuggestedPriority <span class="eh-muted">(@((pt.Confidence * 100).ToString("0"))% sure) @pt.Reason</span></span>
+                                <span class="ms-auto d-flex gap-1">
+                                    <form asp-action="AiDecision" method="post"><input type="hidden" name="analysisId" value="@pt.AnalysisId" /><input type="hidden" name="accept" value="true" /><input type="hidden" name="eventId" value="@ev.EventId" /><button class="eh-btn eh-btn-sm eh-btn-ink">Accept</button></form>
+                                    <form asp-action="AiDecision" method="post"><input type="hidden" name="analysisId" value="@pt.AnalysisId" /><input type="hidden" name="accept" value="false" /><input type="hidden" name="eventId" value="@ev.EventId" /><button class="eh-btn eh-btn-sm eh-btn-ghost">Ignore</button></form>
+                                </span>
+                            </div>
+                        }
+
+                        <partial name="_Guide" model="row" />
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="~/js/eh-map.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const el = document.getElementById("board");
+            if (!el) return;
+            // Click a pin = jump to its report in the list
+            EHMap.board(el, el.dataset.event, id => {
+                const card = document.getElementById("report-" + id);
+                if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+            }).catch(() => { el.innerHTML = "<p class='p-3 eh-muted'>The map is not available now.</p>"; });
+
+            document.addEventListener("eh:notification", () => document.getElementById("newBanner").classList.add("show"));
+        })();
+    </script>
+}

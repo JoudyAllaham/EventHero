@@ -1,0 +1,17 @@
+@{
+    var code = ViewData["Code"] as int? ?? 0;
+    var (title, text, icon) = code switch
+    {
+        404 => ("Page not found", "This link is wrong or the page was moved.", "ti-map-pin-off"),
+        403 => ("Not allowed", "This page is for another role.", "ti-lock"),
+        _ => ("Something went wrong", "Please try again.", "ti-alert-triangle")
+    };
+    ViewData["Title"] = title;
+}
+
+<div class="eh-panel eh-empty">
+    <i class="ti @icon" style="font-size:2.5rem" aria-hidden="true"></i>
+    <strong>@title</strong>
+    <p>@text</p>
+    <a class="eh-btn" asp-controller="Home" asp-action="Index">Go to your page</a>
+</div>

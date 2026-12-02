@@ -1,0 +1,130 @@
+﻿@model LostChildFormViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Lost child";
+    string Inv(double v) => v.ToString(CultureInfo.InvariantCulture);
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+<a asp-action="Report" class="d-inline-block mb-2"><i class="ti ti-arrow-left" aria-hidden="true"></i> Other problem</a>
+
+<div class="eh-sos mb-3" role="note">
+    <span class="eh-sos-ico" aria-hidden="true"><i class="ti ti-mood-kid"></i></span>
+    <span><strong>Lost child alert</strong><span>Every team and the control room get the photo at the same second.</span></span>
+</div>
+
+@if (Model.Events.Count == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No event right now</strong><p>Please go to the nearest staff member.</p></div>
+}
+else
+{
+<form asp-action="LostChild" method="post" enctype="multipart/form-data" novalidate>
+    @{ ViewData["FixListAction"] = "press Send again"; ViewData["FixListTitle"] = "Not sent yet"; }
+    <partial name="_FixList" />
+
+    <div class="eh-panel">
+        @if (Model.Events.Count > 1)
+        {
+            <div class="mb-3">
+                <label asp-for="EventId" class="form-label">Event</label>
+                <select asp-for="EventId" class="form-select" id="eventId">
+                    @foreach (var e in Model.Events)
+                    {
+                        <option value="@e.EventId" data-lat="@Inv(e.CenterLatitude)" data-lng="@Inv(e.CenterLongitude)" data-radius="@e.RadiusMeters">@e.EventName &middot; @e.Venue</option>
+                    }
+                </select>
+            </div>
+        }
+        else
+        {
+            var e = Model.Events[0];
+            <input type="hidden" asp-for="EventId" id="eventId" value="@e.EventId" data-lat="@Inv(e.CenterLatitude)" data-lng="@Inv(e.CenterLongitude)" data-radius="@e.RadiusMeters" />
+        }
+
+        <label class="eh-photo-drop mb-3" for="photo">
+            <input type="file" asp-for="Photo" id="photo" accept="image/jpeg,image/png" />
+            <img id="photoPreview" alt="" />
+            <i class="ti ti-camera eh-photo-ico" aria-hidden="true"></i>
+            <span><strong>Child's photo</strong> <span class="eh-muted d-block small" id="photoLabel">The most important part &middot; JPG or PNG, up to 5 MB</span></span>
+        </label>
+
+        <div class="row g-2">
+            <div class="col-8">
+                <label asp-for="ChildName" class="form-label">Child's name</label>
+                <input asp-for="ChildName" class="form-control" autocomplete="off" />
+                <span asp-validation-for="ChildName" class="field-validation-error"></span>
+            </div>
+            <div class="col-4">
+                <label asp-for="Age" class="form-label">Age</label>
+                <input asp-for="Age" class="form-control" type="number" min="0" max="17" inputmode="numeric" />
+                <span asp-validation-for="Age" class="field-validation-error"></span>
+            </div>
+        </div>
+        <div class="mt-2">
+            <label asp-for="Clothes" class="form-label">Clothes</label>
+            <input asp-for="Clothes" class="form-control" placeholder="Red T-shirt, blue jeans, white cap" />
+            <span asp-validation-for="Clothes" class="field-validation-error"></span>
+        </div>
+        <div class="row g-2 mt-1">
+            <div class="col-12 col-md-6">
+                <label asp-for="LastSeenZoneId" class="form-label">Last seen zone</label>
+                <select asp-for="LastSeenZoneId" class="form-select" id="zone"><option value="">I don't know</option></select>
+            </div>
+            <div class="col-12 col-md-6">
+                <label asp-for="ContactPhone" class="form-label">Your phone</label>
+                <input asp-for="ContactPhone" class="form-control" type="tel" inputmode="tel" autocomplete="tel" />
+            </div>
+        </div>
+        <div class="mt-2">
+            <label asp-for="MoreDetails" class="form-label">Anything else (optional)</label>
+            <input asp-for="MoreDetails" class="form-control" placeholder="Has a small backpack, speaks Arabic and English" />
+        </div>
+    </div>
+
+    <div class="eh-panel">
+        <div class="eh-panel-title">Where did you last see the child?</div>
+        <div class="d-flex gap-2 mb-2">
+            <button type="button" class="eh-btn eh-btn-ink eh-btn-sm" id="gps"><i class="ti ti-current-location" aria-hidden="true"></i>I am here</button>
+            <span class="eh-muted align-self-center small">or tap the map</span>
+        </div>
+        <div id="picker" class="eh-map"></div>
+        <input type="hidden" asp-for="Latitude" id="lat" />
+        <input type="hidden" asp-for="Longitude" id="lng" />
+        <span asp-validation-for="Latitude" class="field-validation-error"></span>
+    </div>
+
+    <button type="submit" class="eh-btn eh-btn-danger eh-btn-block" id="send">Send alert to all teams</button>
+</form>
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="~/js/eh-map.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const ev = document.getElementById("eventId");
+            if (!ev) return;
+            const zone = document.getElementById("zone");
+            const chosen = () => {
+                const o = ev.tagName === "SELECT" ? ev.selectedOptions[0] : ev;
+                return { id: ev.value, lat: parseFloat(o.dataset.lat), lng: parseFloat(o.dataset.lng), radius: parseInt(o.dataset.radius, 10) };
+            };
+            const first = chosen();
+            const picker = EHMap.picker(document.getElementById("picker"), {
+                lat: first.lat, lng: first.lng,
+                latInput: document.getElementById("lat"), lngInput: document.getElementById("lng"),
+                gpsButton: document.getElementById("gps")
+            });
+            const refresh = () => { const c = chosen(); picker.setArea(c); ehLoadZones(c.id, zone, "@Model.LastSeenZoneId"); };
+            ev.addEventListener("change", refresh);
+            refresh();
+            ehPhotoPreview(document.getElementById("photo"), document.getElementById("photoPreview"), document.getElementById("photoLabel"));
+            document.querySelector("form").addEventListener("submit", () => {
+                const b = document.getElementById("send"); setTimeout(() => { b.disabled = true; b.textContent = "Sending alert..."; }, 0);
+            });
+        })();
+    </script>
+}

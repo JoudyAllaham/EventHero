@@ -1,0 +1,1268 @@
+﻿/* =====================================================================
+   EventHero design system
+   ONLY five colors (and see-through versions of them):
+     #0d0d0d black   #ffffff white   #858ae3 light purple
+     #d7f204 lime    #613DC1 deep purple (small touches only)
+   Background: black with soft, still glows of purple and light purple
+   (like light behind frosted glass) and a small touch of lime.
+   Cards: white, very round, floating.
+   Danger is shown with black + lime + a warning icon + the word, never red.
+   Phone first: big touch targets (min 48px).
+   ===================================================================== */
+
+:root {
+  --ink: #0d0d0d;
+  --white: #ffffff;
+  --lilac: #858ae3;
+  --lime: #d7f204;
+  --purple: #613DC1;
+
+  --muted: rgba(13, 13, 13, .64);   /* secondary text = black, a bit see-through */
+  --line: rgba(13, 13, 13, .12);
+  --lilac-soft: rgba(133, 138, 227, .18);
+  --lime-soft: rgba(215, 242, 4, .35);
+  --shadow: 0 14px 40px rgba(97, 61, 193, .14), 0 2px 6px rgba(13, 13, 13, .05);
+
+  /* old names kept so nothing breaks; all point to the palette */
+  --steel: var(--muted);
+  --signal: var(--purple);
+  --signal-deep: var(--ink);
+  --paper: var(--white);
+  --card: var(--white);
+  --critical: var(--lime);
+  --ok: var(--purple);
+
+  --chart-1: #613DC1;
+  --chart-2: #0d0d0d;
+
+  --radius: 26px;
+  --radius-sm: 16px;
+  --font-sign: "Anton", "Arial Narrow", sans-serif;
+  --font-body: "Urbanist", system-ui, sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, monospace;
+
+  --bs-body-bg: transparent;
+  --bs-body-color: var(--ink);
+  --bs-body-font-family: var(--font-body);
+  --bs-border-color: var(--line);
+  --bs-link-color-rgb: 97, 61, 193;
+  --bs-link-hover-color-rgb: 13, 13, 13;
+  --bs-primary-rgb: 97, 61, 193;
+  --bs-danger-rgb: 13, 13, 13;
+  --bs-success-rgb: 97, 61, 193;
+}
+
+html { font-size: 16px; background: var(--ink); }
+body {
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+  margin-bottom: 0;
+  min-height: 100vh;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1, h2, h3, .eh-sign-font {
+  font-family: var(--font-sign);
+  font-weight: 400;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.15rem; }
+.eh-muted { color: var(--muted); }
+.eh-code { font-family: var(--font-code); font-size: .85rem; letter-spacing: .02em; }
+a { color: var(--purple); }
+a:hover { color: var(--ink); }
+
+/* Bootstrap colors that are not ours -> the palette */
+.text-danger { color: var(--ink) !important; font-weight: 700; }
+.text-success { color: var(--purple) !important; }
+.btn-primary, .btn-dark { --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink); --bs-btn-hover-bg: var(--purple); --bs-btn-hover-border-color: var(--purple); --bs-btn-color: #fff; }
+.btn-danger { --bs-btn-bg: var(--ink); --bs-btn-border-color: var(--ink); --bs-btn-color: var(--lime); --bs-btn-hover-bg: var(--ink); --bs-btn-hover-color: var(--lime); }
+
+:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+
+/* ---------- App bar (dark glass) ---------- */
+.eh-appbar {
+  background: var(--ink);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  isolation: isolate;
+}
+.eh-appbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: linear-gradient(90deg, var(--lilac), var(--lime));
+}
+.eh-appbar .container { display: flex; align-items: center; gap: 16px; min-height: 62px; position: relative; }
+.eh-brand {
+  display: flex; align-items: center; gap: 10px;
+  color: #fff; text-decoration: none;
+  font-family: var(--font-sign); font-weight: 400; font-size: 1.45rem; letter-spacing: .05em; text-transform: uppercase;
+}
+.eh-brand:hover { color: #fff; }
+.eh-logo {
+  width: 34px; height: 24px; border-radius: 6px; background: var(--lime); position: relative;
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 5px, #000 5.5px) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% 50%, transparent 5px, #000 5.5px) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle at 0 50%, transparent 5px, #000 5.5px) left / 51% 100% no-repeat,
+                radial-gradient(circle at 100% 50%, transparent 5px, #000 5.5px) right / 51% 100% no-repeat;
+}
+.eh-topnav { display: none; gap: 4px; margin-left: 12px; }
+.eh-topnav a {
+  color: rgba(255,255,255,.78); text-decoration: none; padding: 8px 14px; border-radius: 999px;
+  font-family: var(--font-sign); font-size: 1.02rem; letter-spacing: .06em; text-transform: uppercase;
+  transition: color .2s, background-color .2s;
+}
+.eh-topnav a:hover { color: #fff; background: rgba(133,138,227,.2); }
+.eh-topnav a.active { color: var(--ink); background: var(--lime); }
+.eh-appbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.eh-user { color: rgba(255,255,255,.75); font-size: .9rem; display: none; }
+.eh-appbar .btn-link { color: rgba(255,255,255,.85); text-decoration: none; }
+.eh-appbar .btn-link:hover { color: var(--lime); }
+.eh-appbar :focus-visible { outline-color: var(--lime); }
+
+@media (min-width: 992px) {
+  .eh-topnav { display: flex; }
+  .eh-user { display: inline; }
+}
+
+/* ---------- Bottom tab bar (phones) ---------- */
+.eh-tabbar {
+  position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 1030;
+  background: var(--ink); border-radius: 999px; padding: 6px;
+  display: flex; gap: 4px; box-shadow: 0 12px 30px rgba(13,13,13,.25);
+}
+.eh-tabbar a {
+  flex: 1; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  color: rgba(255,255,255,.72); text-decoration: none; border-radius: 999px;
+  font-family: var(--font-sign); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase;
+}
+.eh-tabbar a .eh-ico { font-size: 1.35rem; line-height: 1; }
+.eh-tabbar a.active { color: var(--ink); background: var(--lime); }
+.eh-tabbar a.eh-tab-sos { color: var(--ink); background: var(--lime); }
+.eh-tabbar :focus-visible { outline-color: var(--lime); outline-offset: -3px; }
+.eh-has-tabbar main { padding-bottom: 100px; }
+@media (min-width: 992px) {
+  .eh-tabbar { display: none; }
+  .eh-has-tabbar main { padding-bottom: 24px; }
+}
+
+main { padding-top: 24px; padding-bottom: 24px; position: relative; }
+.eh-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.eh-page-head p { margin: 4px 0 0; color: var(--muted); }
+
+/* ---------- Buttons: pills, big enough for a thumb (min 48px) ---------- */
+.eh-btn {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 22px; border-radius: 999px; border: 2px solid transparent;
+  font-family: var(--font-sign); font-weight: 400; font-size: 1.08rem; letter-spacing: .06em; text-transform: uppercase;
+  text-decoration: none; cursor: pointer; transition: transform .08s, box-shadow .2s, background-color .15s, color .15s;
+  background: var(--lime); color: var(--ink);
+}
+.eh-btn:hover { color: var(--ink); box-shadow: 0 8px 22px rgba(215,242,4,.55); }
+.eh-btn:active { transform: scale(.97); }
+.eh-btn::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.6), transparent);
+  transform: skewX(-20deg); transition: left .5s ease;
+}
+.eh-btn:hover::after { left: 120%; }
+.eh-btn-ink, .eh-btn-ok { background: var(--ink); color: #fff; }
+.eh-btn-ink:hover, .eh-btn-ok:hover { color: var(--lime); box-shadow: 0 8px 22px rgba(13,13,13,.25); }
+.eh-btn-purple { background: var(--purple); color: #fff; }
+.eh-btn-purple:hover { color: #fff; box-shadow: 0 8px 22px rgba(97,61,193,.35); }
+.eh-btn-ghost { background: var(--white); color: var(--ink); border-color: var(--ink); }
+.eh-btn-ghost:hover { background: var(--ink); color: #fff; box-shadow: none; }
+.eh-btn-danger { background: var(--ink); color: var(--lime); }
+.eh-btn-danger:hover { color: var(--lime); box-shadow: 0 0 0 4px var(--lime-soft); }
+.eh-btn-sm { min-height: 40px; padding: 6px 16px; font-size: .96rem; }
+.eh-btn-block { width: 100%; }
+.eh-btn[disabled] { opacity: .45; pointer-events: none; }
+
+/* The big Lost Child button: black with a lime sign */
+.eh-sos {
+  display: flex; align-items: center; gap: 16px; width: 100%;
+  background: var(--ink); color: #fff; border-radius: var(--radius); padding: 18px 20px;
+  text-decoration: none; border: none; box-shadow: var(--shadow);
+}
+.eh-sos:hover { color: #fff; box-shadow: 0 0 0 4px var(--lime-soft), var(--shadow); }
+.eh-sos .eh-sos-ico {
+  width: 56px; height: 56px; border-radius: 50%; background: var(--lime); color: var(--ink);
+  display: grid; place-items: center; font-size: 1.8rem; flex: none;
+  animation: eh-pulse 2.4s ease-out infinite;
+}
+.eh-sos strong { font-family: var(--font-sign); font-weight: 400; font-size: 1.6rem; letter-spacing: .05em; text-transform: uppercase; display: block; line-height: 1; color: var(--lime); }
+.eh-sos span { font-size: .95rem; }
+
+/* ---------- The card (every report / task / event): white, very round ---------- */
+.eh-pass {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  position: relative;
+  display: grid;
+  grid-template-columns: 19px 1fr;   /* 12px space + a 7px round bar */
+  margin-bottom: 16px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform .18s ease, box-shadow .18s;
+}
+a.eh-pass:hover { color: var(--ink); transform: translateY(-3px); box-shadow: 0 18px 44px rgba(97,61,193,.2); }
+/* the priority line: a short round bar inside the card */
+.eh-pass-band { border-radius: 999px; background: var(--lilac-soft); margin: 18px 0 18px 12px; }
+.eh-pass-body { padding: 16px 20px 16px 16px; min-width: 0; overflow-wrap: anywhere; }
+.eh-pass-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  min-height: 44px; border-bottom: 2px dashed var(--line); margin: -4px 0 12px; padding: 0 0 10px;
+}
+.eh-pass-title { font-weight: 700; font-size: 1.1rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+.eh-pass-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: .9rem; }
+.eh-pass-meta .ti { color: var(--purple); }
+
+.eh-band-Critical { background: var(--lime); box-shadow: 0 0 0 2px var(--ink); }
+.eh-band-High { background: var(--purple); }
+.eh-band-Medium { background: var(--lilac); }
+.eh-band-Low { background: var(--lilac-soft); }
+
+/* ---------- Badges (status / priority): pills ---------- */
+.eh-sign {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-sign); font-weight: 400; font-size: .9rem; letter-spacing: .07em; text-transform: uppercase;
+  padding: 4px 12px; border-radius: 999px; background: var(--ink); color: #fff; white-space: nowrap;
+}
+.eh-sign-New { background: var(--lilac); color: var(--ink); }
+.eh-sign-Approved, .eh-sign-Assigned, .eh-sign-Accepted { background: var(--ink); color: #fff; }
+.eh-sign-InProgress, .eh-sign-OnTheWay, .eh-sign-Arrived { background: var(--purple); color: #fff; }
+.eh-sign-Resolved, .eh-sign-Closed, .eh-sign-found { background: var(--lime); color: var(--ink); }
+.eh-sign-Resolved::before, .eh-sign-Closed::before, .eh-sign-found::before { content: "\2713"; font-family: var(--font-body); font-weight: 700; }
+.eh-sign-Rejected, .eh-sign-Cancelled { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 2px var(--line); }
+/* CRITICAL: black + lime + a warning mark, so it never depends on color alone */
+.eh-sign-Critical { background: var(--ink); color: var(--lime); box-shadow: 0 0 0 3px var(--lime-soft); }
+.eh-sign-Critical::before { content: "!"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--lime); color: var(--ink); font-size: .75rem; }
+.eh-sign-High { background: var(--purple); color: #fff; }
+.eh-sign-Medium { background: var(--lilac); color: var(--ink); }
+.eh-sign-Low { background: var(--white); color: var(--ink); box-shadow: inset 0 0 0 2px var(--lilac); }
+
+/* ---------- Status journey (the timeline of a report) ---------- */
+.eh-journey { list-style: none; padding: 0; margin: 0; position: relative; }
+.eh-journey li { position: relative; padding: 0 0 18px 30px; }
+.eh-journey li::before {
+  content: ""; position: absolute; left: 7px; top: 6px; bottom: -6px; width: 2px; background: var(--line);
+}
+.eh-journey li.done::before { background: var(--lilac); }
+.eh-journey li:last-child::before { display: none; }
+.eh-journey li::after {
+  content: ""; position: absolute; left: 0; top: 4px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--white); border: 3px solid var(--line);
+}
+.eh-journey li.done::after { background: var(--lilac); border-color: var(--lilac); }
+.eh-journey li.now::after { background: var(--lime); border-color: var(--ink); animation: eh-pulse 2.2s ease-out infinite; }
+.eh-journey strong { font-family: var(--font-sign); font-weight: 400; text-transform: uppercase; letter-spacing: .06em; font-size: 1.02rem; }
+.eh-journey small { color: var(--muted); display: block; }
+
+/* ---------- Panels, forms ---------- */
+.eh-panel { background: var(--white); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.eh-panel-title { font-family: var(--font-sign); font-weight: 400; text-transform: uppercase; letter-spacing: .07em; font-size: 1.02rem; color: var(--ink); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.eh-panel-title::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 3px var(--lilac-soft); flex: none; }
+.eh-panel-title a { margin-left: auto; }
+.form-label { font-weight: 700; margin-bottom: 4px; }
+.form-control, .form-select {
+  min-height: 50px; border-radius: var(--radius-sm); border: 2px solid var(--line); background-color: var(--white); font-size: 1rem; font-weight: 500;
+}
+.form-control:focus, .form-select:focus { border-color: var(--lilac); box-shadow: 0 0 0 4px var(--lilac-soft); }
+textarea.form-control { min-height: 110px; }
+.eh-field-help { font-size: .88rem; color: var(--muted); margin-top: 4px; }
+.validation-summary-errors ul, .field-validation-error { color: var(--ink); font-size: .92rem; font-weight: 700; }
+.field-validation-error:not(:empty) { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: var(--lime-soft); }
+.validation-summary-errors ul { padding-left: 18px; margin: 0 0 10px; }
+
+.eh-alert { border-radius: var(--radius-sm); padding: 12px 18px; margin-bottom: 16px; font-weight: 600; box-shadow: var(--shadow); }
+.eh-alert-ok { background: var(--white); color: var(--ink); border-left: 8px solid var(--lime); }
+.eh-alert-bad { background: var(--ink); color: #fff; border-left: 8px solid var(--lime); }
+
+/* Category chips: one tap, no dropdown (faster on a phone) */
+.eh-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 768px) { .eh-chips { grid-template-columns: repeat(4, 1fr); } }
+.eh-chip { position: relative; margin: 0; }
+.eh-chip input { position: absolute; opacity: 0; inset: 0; }
+.eh-chip span {
+  display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; text-align: center; min-height: 64px; padding: 8px;
+  border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--white); font-weight: 700; cursor: pointer; line-height: 1.15;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.eh-chip span:hover { border-color: var(--lilac); }
+.eh-chip input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; }
+.eh-chip input:checked + span .ti { color: var(--lime); }
+.eh-chip input:focus-visible + span { outline: 3px solid var(--purple); outline-offset: 2px; }
+.eh-chip-ai span { border-style: dashed; }
+.eh-chip .ti { font-size: 1.5rem; line-height: 1; color: var(--lilac); }
+.eh-chip-link { text-decoration: none; color: inherit; display: block; }
+.eh-chip-link span { border-color: var(--ink); background: var(--lime); color: var(--ink); }
+.eh-chip-link span .ti { color: var(--ink); }
+.eh-chip-link:hover { color: var(--ink); }
+.eh-chip-link:hover span { box-shadow: 0 8px 22px rgba(215,242,4,.55); }
+
+/* Step 1 of a report: which event (every kind of event) */
+.eh-event-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 768px) { .eh-event-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.eh-event-card { position: relative; margin: 0; min-width: 0; }
+.eh-event-card input { position: absolute; opacity: 0; inset: 0; }
+.eh-event-card > span {
+  display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 16px;
+  border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--white); cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.eh-event-card > span:hover { border-color: var(--lilac); }
+.eh-event-card .ti {
+  font-size: 1.5rem; flex: none; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--lilac-soft); color: var(--ink);
+}
+.eh-event-text { display: flex; flex-direction: column; min-width: 0; }
+.eh-event-text strong { line-height: 1.2; }
+.eh-event-text small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eh-event-card input:checked + span { border-color: var(--ink); box-shadow: 0 0 0 4px var(--lime-soft); }
+.eh-event-card input:checked + span .ti { background: var(--lime); }
+.eh-event-card input:focus-visible + span { outline: 3px solid var(--purple); outline-offset: 2px; }
+.eh-event-link { text-decoration: none; color: inherit; display: block; }
+.eh-event-link:hover { color: inherit; }
+.eh-event-link:hover > span { border-color: var(--ink); }
+.eh-event-link .eh-event-text small { white-space: normal; }
+
+.ti { vertical-align: -0.12em; }
+.eh-btn .ti { font-size: 1.2em; }
+.eh-photo-ico { font-size: 1.6rem; color: var(--purple); }
+.eh-tabbar a .ti.eh-ico { font-size: 1.4rem; }
+
+/* Photo picker */
+.eh-photo-drop {
+  display: flex; align-items: center; gap: 12px; border: 2px dashed var(--lilac); border-radius: var(--radius-sm);
+  padding: 14px; cursor: pointer; background: var(--white);
+}
+.eh-photo-drop:hover { background: var(--lilac-soft); }
+.eh-photo-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.eh-photo-drop img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; display: none; }
+
+.eh-map { height: 300px; border-radius: var(--radius-sm); border: 2px solid var(--white); box-shadow: var(--shadow); z-index: 0; }
+.eh-map-mini { height: 170px; border-radius: var(--radius-sm); border: 2px solid var(--white); z-index: 0; }
+.eh-map-tall { height: 420px; }
+@media (min-width: 992px) { .eh-map { height: 360px; } .eh-map-tall { height: 520px; } }
+
+/* map legend: round dots with a black ring, like the pins */
+.eh-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.eh-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.eh-legend i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--ink); display: inline-block; }
+
+.eh-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.eh-photos figure { margin: 0; }
+.eh-photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-sm); }
+.eh-photos figcaption { font-size: .82rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; font-family: var(--font-sign); letter-spacing: .06em; }
+
+/* Landing */
+.eh-hero { padding: 40px 0 16px; }
+.eh-hero h1 { font-size: clamp(2.6rem, 10vw, 5rem); letter-spacing: .01em; }
+/* "one minute." with a lime marker behind it */
+.eh-hero h1 em {
+  font-style: normal; color: var(--ink); padding: 0 .12em;
+  background: linear-gradient(transparent 52%, var(--lime) 52%, var(--lime) 92%, transparent 92%);
+}
+.eh-hero p { font-size: 1.15rem; color: var(--ink); max-width: 560px; }
+.eh-types { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 24px; }
+.eh-types span {
+  font-family: var(--font-sign); text-transform: uppercase; letter-spacing: .07em; padding: 6px 16px; border-radius: 999px;
+  background: var(--white); border: 2px solid var(--lilac); color: var(--ink);
+}
+
+/* ---------- Control room: the live board ---------- */
+.eh-board { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+@media (min-width: 768px) { .eh-board { grid-template-columns: repeat(4, 1fr); } }
+.eh-board-cell {
+  position: relative; overflow: hidden;
+  background: var(--white); color: var(--ink); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--shadow);
+}
+.eh-board-cell span { display: block; font-family: var(--font-sign); text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-size: .92rem; }
+.eh-board-cell b {
+  display: block; font-family: var(--font-sign); font-weight: 400; font-size: 3rem; line-height: 1; margin-top: 6px;
+  color: var(--ink); font-variant-numeric: tabular-nums;
+}
+/* a lilac ring in the corner of each cell */
+.eh-board-cell::after {
+  content: ""; position: absolute; right: -26px; top: -26px; width: 86px; height: 86px; border-radius: 50%;
+  border: 14px solid var(--lilac-soft);
+}
+/* something urgent: the cell turns black and the number lime */
+.eh-board-cell.eh-hot { background: var(--ink); }
+.eh-board-cell.eh-hot span { color: rgba(255,255,255,.8); }
+.eh-board-cell.eh-hot b { color: var(--lime); }
+.eh-board-cell.eh-hot::after { border-color: rgba(215,242,4,.3); }
+
+.eh-ai-tip { background: var(--lilac-soft); border-radius: var(--radius-sm); padding: 10px 14px; margin: 10px 0; font-size: .92rem; }
+.eh-ai-tip b { font-family: var(--font-sign); font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: var(--purple); }
+.eh-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.eh-actions form { margin: 0; }
+.eh-inline { display: flex; gap: 6px; max-width: 100%; min-width: 0; }
+.eh-inline .form-select { min-height: 40px; padding-top: 4px; padding-bottom: 4px; width: auto; min-width: 0; flex: 1 1 auto; border-radius: 999px; }
+.eh-inline .eh-btn { flex: none; }
+.eh-actions .eh-grow { flex: 1 1 100%; }
+@media (min-width: 768px) { .eh-actions .eh-grow { flex: 1 1 auto; } }
+.eh-new-banner { display: none; }
+.eh-new-banner.show { display: flex; }
+.eh-weather { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.eh-weather .ti { color: var(--purple); font-size: 1.4rem; }
+
+/* ---------- Analytics (Day 17) ---------- */
+.eh-chart { min-width: 0; }
+.eh-chart canvas { max-width: 100%; }
+.eh-chart summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.eh-panel .table { --bs-table-bg: transparent; }
+
+/* ---------- Field team: big task screen ---------- */
+.eh-step-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.eh-step {
+  min-height: 64px; border-radius: var(--radius-sm); border: 2px solid var(--line); background: var(--white); color: var(--ink);
+  font-family: var(--font-sign); font-weight: 400; font-size: 1.2rem; letter-spacing: .06em; text-transform: uppercase; width: 100%;
+  transition: transform .08s;
+}
+.eh-step:active { transform: scale(.98); }
+.eh-step.next { background: var(--lime); border-color: var(--ink); box-shadow: 0 8px 22px rgba(215,242,4,.5); }
+.eh-step.done { background: var(--lilac-soft); color: var(--ink); border-color: transparent; }
+.eh-step:disabled:not(.next) { opacity: .4; }
+.eh-summary { font-size: 1.15rem; font-weight: 700; line-height: 1.35; }
+.eh-empty { text-align: center; padding: 34px 16px; color: var(--muted); }
+.eh-empty strong { display: block; font-family: var(--font-sign); font-weight: 400; text-transform: uppercase; font-size: 1.4rem; color: var(--ink); letter-spacing: .06em; }
+.eh-empty > .ti { color: var(--lilac); }
+
+/* ---------- Live pop-ups and bell (Day 13) ---------- */
+.eh-toasts {
+  position: fixed; right: 16px; bottom: 16px; z-index: 2000;
+  display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px));
+}
+.eh-has-tabbar .eh-toasts { bottom: 96px; }
+@media (min-width: 992px) { .eh-has-tabbar .eh-toasts { bottom: 16px; } }
+.eh-toast {
+  border: none; border-radius: var(--radius-sm); background: var(--white); color: var(--ink); overflow: hidden;
+  box-shadow: 0 16px 40px rgba(13,13,13,.2); animation: eh-slide-in .35s ease-out both;
+  border-top: 6px solid var(--lilac);
+}
+.eh-toast .toast-header { background: transparent; color: var(--ink); border-bottom: 1px dashed var(--line); }
+.eh-toast-NewReport { border-top-color: var(--lilac); }
+.eh-toast-TaskAssigned { border-top-color: var(--purple); }
+.eh-toast-TeamProgress, .eh-toast-ChildFound { border-top-color: var(--lime); }
+.eh-toast-HeatAlert, .eh-toast-LostChild { border-top-color: var(--ink); }
+/* critical pop-up: black with lime, stays until closed */
+.eh-toast.eh-critical { background: var(--ink); color: #fff; border-top-color: var(--lime); box-shadow: 0 0 0 3px var(--lime), 0 16px 40px rgba(13,13,13,.3); }
+.eh-toast.eh-critical .toast-header { color: var(--lime); border-bottom-color: rgba(255,255,255,.2); }
+.eh-toast.eh-critical .btn-close { filter: invert(1); }
+.eh-toast.eh-critical a { color: var(--lime); }
+.eh-toast-photo { display: block; width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; }
+.eh-more { align-self: flex-end; }
+
+.eh-bell-wrap { position: relative; }
+.eh-bell-wrap[hidden], .eh-bell-panel[hidden], .eh-bell .badge[hidden] { display: none !important; }
+.eh-bell { min-height: 40px; border-radius: 999px; border: 2px solid rgba(133,138,227,.6); background: transparent; color: #fff; padding: 4px 12px; }
+.eh-bell:hover { background: rgba(133,138,227,.2); }
+.eh-bell .badge { font-size: .72rem; background: var(--lime) !important; color: var(--ink); }
+.eh-bell-panel {
+  position: absolute; right: 0; top: calc(100% + 10px); width: min(360px, calc(100vw - 24px)); z-index: 2100;
+  background: var(--white); color: var(--ink); border-radius: var(--radius-sm); overflow: hidden; border: none;
+}
+.eh-bell-panel .card-header { background: var(--ink); color: #fff; }
+.eh-bell-panel .card-header .btn-link { color: var(--lime); }
+.eh-bell-list { max-height: 60vh; overflow-y: auto; }
+.eh-bell-item.eh-critical { border-left: 6px solid var(--lime); background: var(--ink); color: #fff; }
+
+.leaflet-container { font-family: var(--font-body); }
+
+/* =====================================================================
+   Motion: slow and soft
+   ===================================================================== */
+.eh-pass, .eh-panel, .eh-board-cell { animation: eh-rise .45s cubic-bezier(.2,.7,.2,1) backwards; }
+.eh-pass:nth-child(2), .eh-panel:nth-child(2), .eh-board-cell:nth-child(2) { animation-delay: .05s; }
+.eh-pass:nth-child(3), .eh-panel:nth-child(3), .eh-board-cell:nth-child(3) { animation-delay: .10s; }
+.eh-pass:nth-child(4), .eh-panel:nth-child(4), .eh-board-cell:nth-child(4) { animation-delay: .15s; }
+.eh-pass:nth-child(n+5), .eh-panel:nth-child(n+5) { animation-delay: .2s; }
+.eh-hero > * { animation: eh-rise .6s cubic-bezier(.2,.7,.2,1) backwards; }
+.eh-hero > :nth-child(2) { animation-delay: .1s; }
+.eh-hero > :nth-child(3) { animation-delay: .2s; }
+.eh-hero > :nth-child(4) { animation-delay: .3s; }
+
+@keyframes eh-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes eh-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes eh-pulse { 0% { box-shadow: 0 0 0 0 rgba(215,242,4,.7); } 70%, 100% { box-shadow: 0 0 0 14px rgba(215,242,4,0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* =====================================================================
+   The dark background: still glows, no moving parts
+   ===================================================================== */
+body {
+  color: #fff;
+  --muted: rgba(255, 255, 255, .68);
+  --line: rgba(255, 255, 255, .14);
+}
+/* big soft lights behind the page */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 5% 0%, rgba(97, 61, 193, .95), transparent 72%),
+    radial-gradient(45% 45% at 100% 40%, rgba(133, 138, 227, .6), transparent 72%),
+    radial-gradient(80% 50% at 40% 112%, rgba(97, 61, 193, .9), transparent 72%),
+    radial-gradient(35% 30% at 75% 95%, rgba(133, 138, 227, .45), transparent 72%),
+    radial-gradient(30% 26% at 88% 6%, rgba(215, 242, 4, .30), transparent 72%),
+    radial-gradient(26% 20% at 62% 22%, rgba(215, 242, 4, .14), transparent 72%),
+    radial-gradient(34% 26% at 12% 78%, rgba(215, 242, 4, .22), transparent 72%),
+    radial-gradient(22% 18% at 30% 92%, rgba(215, 242, 4, .16), transparent 72%),
+    var(--ink);
+}
+/* one long blurred streak of light, like light through glass */
+body::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  left: -12vw; top: 24vh; width: 80vw; height: 170px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(133, 138, 227, .8), rgba(133, 138, 227, 0));
+  filter: blur(36px);
+}
+
+/* the app bar and tab bar are dark glass on top of the glows */
+.eh-appbar { background: rgba(13, 13, 13, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.eh-appbar::after { height: 1px; background: linear-gradient(90deg, transparent, rgba(133,138,227,.7), rgba(215,242,4,.6), transparent); }
+.eh-tabbar { background: rgba(13, 13, 13, .8); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px rgba(133,138,227,.35), 0 12px 30px rgba(0,0,0,.5); }
+
+/* text that sits on the dark page */
+a { color: var(--lilac); }
+a:hover { color: var(--lime); }
+.text-danger { color: var(--lime) !important; }
+.eh-weather .ti { color: var(--lilac); }
+.eh-hero h1 em { color: var(--lime); background: none; padding: 0; }
+.eh-hero p { color: rgba(255, 255, 255, .8); }
+.eh-types span { background: rgba(255, 255, 255, .06); border: 1px solid rgba(133, 138, 227, .55); color: #fff; }
+.eh-btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
+.eh-btn-ghost:hover { background: rgba(133, 138, 227, .2); color: inherit; }
+:focus-visible { outline-color: var(--lime); }
+
+/* everything inside a white card goes back to black text */
+.eh-pass, .eh-panel, .eh-board-cell, .eh-alert-ok, .eh-toast, .eh-bell-panel, .eh-legend-card,
+.form-control, .form-select, .eh-chip span, .eh-event-card > span, .eh-photo-drop, .eh-step {
+  color: var(--ink);
+  --muted: rgba(13, 13, 13, .64);
+  --line: rgba(13, 13, 13, .12);
+  --bs-body-color: var(--ink);
+}
+.eh-pass a, .eh-panel a, .eh-toast a, .eh-bell-panel a { color: var(--purple); }
+.eh-pass a:hover, .eh-panel a:hover { color: var(--ink); }
+.eh-pass .text-danger, .eh-panel .text-danger { color: var(--ink) !important; }
+.eh-pass .eh-weather .ti, .eh-panel .eh-weather .ti { color: var(--purple); }
+.eh-pass :focus-visible, .eh-panel :focus-visible { outline-color: var(--purple); }
+/* white cards get a thin light-purple glow edge, like the references */
+.eh-pass, .eh-panel, .eh-board-cell { box-shadow: 0 0 0 1px rgba(133,138,227,.35), 0 20px 50px rgba(0,0,0,.45), 0 0 60px rgba(97,61,193,.18); }
+a.eh-pass:hover { box-shadow: 0 0 0 1px rgba(133,138,227,.7), 0 24px 56px rgba(0,0,0,.5), 0 0 70px rgba(97,61,193,.3); }
+/* urgent board cell: dark glass with a lime edge */
+.eh-board-cell.eh-hot { background: rgba(13,13,13,.75); box-shadow: 0 0 0 2px var(--lime), 0 0 40px rgba(215,242,4,.2); }
+.eh-board-cell.eh-hot span { color: rgba(255,255,255,.8); }
+/* the critical pop-up and lost child button stay black with lime, with a lime edge */
+.eh-toast.eh-critical { color: #fff; --muted: rgba(255,255,255,.7); }
+.eh-sos { box-shadow: 0 0 0 2px var(--lime), 0 0 40px rgba(215,242,4,.2); }
+.eh-alert-bad { box-shadow: 0 0 0 1px var(--lime); }
+
+/* map legend on the dark page: a white ring so the black dot shows */
+.eh-legend i { border-color: rgba(255,255,255,.9); }
+
+/* =====================================================================
+   Cards in solid light purple (#858ae3) with black text
+   ===================================================================== */
+:root { --card: #858ae3; --chart-1: #0d0d0d; --chart-2: #ffffff; }
+.eh-pass, .eh-panel, .eh-board-cell {
+  background: var(--lilac);
+  color: var(--ink);
+  --muted: rgba(13, 13, 13, .72);
+  --line: rgba(13, 13, 13, .2);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .45), 0 0 70px rgba(133, 138, 227, .28);
+}
+a.eh-pass:hover { background: var(--lilac); box-shadow: 0 24px 56px rgba(0, 0, 0, .5), 0 0 80px rgba(133, 138, 227, .45); }
+/* links and small icons inside: black (deep purple is too dark on light purple) */
+.eh-pass a, .eh-panel a { color: var(--ink); text-decoration-thickness: 2px; }
+.eh-pass a:hover, .eh-panel a:hover { color: var(--ink); background: rgba(255, 255, 255, .35); }
+.eh-pass-meta .ti, .eh-pass .eh-weather .ti, .eh-panel .eh-weather .ti { color: var(--ink); }
+/* badges that were light purple become white so they still show */
+.eh-sign-New { background: var(--white); color: var(--ink); }
+.eh-sign-Medium { background: var(--white); color: var(--ink); }
+.eh-sign-Low { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+/* the priority bar */
+.eh-pass-band { background: rgba(13, 13, 13, .18); }
+.eh-band-Medium { background: var(--white); }
+.eh-band-Low { background: rgba(255, 255, 255, .45); }
+/* AI tip: a white glass box inside the card */
+.eh-ai-tip { background: rgba(255, 255, 255, .45); }
+.eh-ai-tip b { color: var(--ink); }
+/* board cells: white ring in the corner */
+.eh-board-cell::after { border-color: rgba(255, 255, 255, .35); }
+.eh-board-cell.eh-hot { background: rgba(13, 13, 13, .8); }
+/* report timeline */
+.eh-journey li.done::before { background: var(--ink); }
+.eh-journey li.done::after { background: var(--ink); border-color: var(--ink); }
+.eh-journey li::after { background: var(--white); }
+/* team task steps that are done */
+.eh-step.done { background: rgba(255, 255, 255, .45); }
+.eh-panel-title::before { box-shadow: 0 0 0 3px rgba(13, 13, 13, .2); }
+
+/* the still streak of light-purple light */
+body::after {
+  left: -10vw; top: 18vh; width: 85vw; height: 190px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(133, 138, 227, .75), rgba(133, 138, 227, 0));
+  filter: blur(34px);
+}
+
+/* =====================================================================
+   Moving lime smoke: blurred clouds that drift slowly (only CSS)
+   ===================================================================== */
+.eh-smoke { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.eh-smoke i {
+  position: absolute; border-radius: 50%; filter: blur(46px);
+  background: radial-gradient(closest-side, rgba(215, 242, 4, var(--a, .3)), rgba(215, 242, 4, 0));
+  animation: eh-drift var(--t, 30s) ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+}
+.eh-smoke i:nth-child(1) { width: 46vw; height: 22vh; left: 58vw; top: 4vh;  --a: .34; --t: 28s; --x: -14vw; --y: 8vh;  --r: 8deg; }
+.eh-smoke i:nth-child(2) { width: 30vw; height: 16vh; left: 72vw; top: 34vh; --a: .2;  --t: 34s; --x: -20vw; --y: -6vh; --r: -10deg; --d: -9s; }
+.eh-smoke i:nth-child(3) { width: 50vw; height: 22vh; left: -8vw; top: 66vh; --a: .28; --t: 31s; --x: 16vw;  --y: -10vh; --r: 6deg; --d: -4s; }
+.eh-smoke i:nth-child(4) { width: 28vw; height: 14vh; left: 26vw; top: 84vh; --a: .18; --t: 26s; --x: 12vw;  --y: -14vh; --r: -6deg; --d: -15s; }
+.eh-smoke i:nth-child(5) { width: 34vw; height: 15vh; left: 30vw; top: 40vh; --a: .12; --t: 38s; --x: -10vw; --y: 12vh; --r: 12deg; --d: -20s; }
+@keyframes eh-drift {
+  0%   { transform: translate(0, 0) rotate(0) scale(1); opacity: .75; }
+  50%  { opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.25); opacity: .8; }
+}
+
+/* =====================================================================
+   The live board: big numbers on the dark page, thin lines between them
+   ===================================================================== */
+.eh-board { gap: 0; margin: 6px 0 26px; border-top: 1px solid rgba(255,255,255,.22); border-bottom: 1px solid rgba(255,255,255,.22); }
+.eh-board-cell, .eh-board-cell.eh-hot {
+  background: transparent; box-shadow: none; border-radius: 0; color: #fff;
+  padding: 16px 20px 18px; animation: none;
+}
+.eh-board-cell::after { display: none; }
+.eh-board-cell + .eh-board-cell { border-left: 1px solid rgba(255,255,255,.22); }
+.eh-board-cell span, .eh-board-cell.eh-hot span { color: rgba(255,255,255,.7); }
+.eh-board-cell b { color: #fff; font-size: clamp(2.8rem, 7vw, 4.2rem); }
+/* small cross marks where the lines meet, like the references */
+.eh-board-cell::before {
+  content: "+"; position: absolute; left: -5px; top: -11px; color: rgba(255,255,255,.55); font-size: .9rem; line-height: 1;
+}
+.eh-board-cell:first-child::before { display: none; }
+/* urgent: lime number with a lime "!" */
+.eh-board-cell.eh-hot b { color: var(--lime); display: flex; align-items: center; gap: 12px; }
+.eh-board-cell.eh-hot b::after {
+  content: "!"; font-family: var(--font-body); font-weight: 700; font-size: 1rem;
+  width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--lime); color: var(--ink); animation: eh-pulse 2.4s ease-out infinite;
+}
+@media (max-width: 767.98px) {
+  .eh-board-cell:nth-child(3) { border-left: none; }
+  .eh-board-cell:nth-child(n+3) { border-top: 1px solid rgba(255,255,255,.22); }
+  .eh-board-cell:nth-child(3)::before { display: none; }
+}
+
+/* =====================================================================
+   The pass code on every report (looks like a QR on an entry ticket)
+   ===================================================================== */
+.eh-passcode { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.eh-qr {
+  width: 38px; height: 38px; flex: none; fill: var(--ink);
+  background: var(--white); padding: 3px; border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(13,13,13,.25);
+}
+.eh-pass-top { min-height: 56px; }
+@media (min-width: 768px) { .eh-qr { width: 44px; height: 44px; } }
+
+/* the critical bar is plain lime (the black ring made it look dark) */
+.eh-band-Critical { box-shadow: none; }
+
+/* =====================================================================
+   Background v3: big soft waves like a blurred mesh
+   (dark edges, deep purple on the left, light purple in the middle,
+   a bright lime wave at the bottom). The waves drift slowly.
+   This block replaces the older background rules above.
+   ===================================================================== */
+body::before {
+  background: var(--ink);
+}
+/* dark corners on top of the waves, so text stays readable */
+body::after {
+  left: 0; top: 0; width: 100vw; height: 100vh; border-radius: 0; filter: none; z-index: 0;
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(13, 13, 13, .7) 100%),
+    linear-gradient(180deg, rgba(13, 13, 13, .55) 0%, transparent 22%);
+}
+main, .eh-tabbar { position: relative; z-index: 1; }
+.eh-has-tabbar .eh-tabbar { position: fixed; }
+
+.eh-smoke { z-index: -1; }
+.eh-smoke i {
+  position: absolute; border-radius: 50%;
+  filter: blur(70px);
+  background: rgb(var(--c));
+  opacity: var(--a);
+  animation: eh-wave var(--t) ease-in-out infinite alternate;
+  animation-delay: var(--d, 0s);
+}
+/* 1: deep purple, big, left */
+.eh-smoke i:nth-child(1) { --c: 97, 61, 193;   --a: 1;   width: 75vw;  height: 80vh; left: -22vw; top: 8vh;  --t: 16s; --x: 6vw;   --y: -6vh; --r: 10deg; }
+/* 2: light purple, the big wave in the middle-top */
+.eh-smoke i:nth-child(2) { --c: 133, 138, 227; --a: .9;  width: 70vw;  height: 55vh; left: 22vw;  top: -8vh; --t: 18s; --x: -8vw;  --y: 8vh;  --r: -14deg; --d: -6s; }
+/* 3: lime, the bright wave along the bottom */
+.eh-smoke i:nth-child(3) { --c: 215, 242, 4;   --a: .95; width: 115vw; height: 30vh; left: -12vw; top: 74vh; --t: 12s; --x: 10vw;  --y: -9vh; --r: -5deg; --d: -3s; }
+/* 4: lime, a second smaller cloud that rises on the right */
+.eh-smoke i:nth-child(4) { --c: 215, 242, 4;   --a: .7;  width: 45vw;  height: 24vh; left: 52vw;  top: 58vh; --t: 14s; --x: -14vw; --y: -12vh; --r: 12deg; --d: -8s; }
+/* 5: light purple curve over the lime, bottom right */
+.eh-smoke i:nth-child(5) { --c: 133, 138, 227; --a: .75; width: 42vw;  height: 36vh; left: 60vw;  top: 40vh; --t: 20s; --x: -10vw; --y: 10vh; --r: -18deg; --d: -12s; }
+
+@keyframes eh-wave {
+  0%   { transform: translate(0, 0) rotate(0) scale(1); }
+  100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1.15); }
+}
+
+/* light-purple cards on the light-purple wave: a thin white edge keeps them apart */
+.eh-pass, .eh-panel { outline: 1px solid rgba(255,255,255,.55); outline-offset: -1px; }
+
+/* =====================================================================
+   Background v4: the colors never stop. Each cloud travels its own path,
+   changes its shape, and passes through the others, so the waves keep
+   mixing into new shapes. (This block replaces the motion of v3.)
+   ===================================================================== */
+.eh-smoke i { animation-direction: normal; animation-timing-function: ease-in-out; animation-iteration-count: infinite; filter: blur(60px); }
+.eh-smoke i:nth-child(1) { animation-name: eh-blob-1; animation-duration: 9s; }
+.eh-smoke i:nth-child(2) { animation-name: eh-blob-2; animation-duration: 11s; }
+.eh-smoke i:nth-child(3) { animation-name: eh-blob-3; animation-duration: 8s; }
+.eh-smoke i:nth-child(4) { animation-name: eh-blob-4; animation-duration: 10s; }
+.eh-smoke i:nth-child(5) { animation-name: eh-blob-5; animation-duration: 12s; }
+
+@keyframes eh-blob-1 { /* deep purple */
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0); border-radius: 50% 50% 50% 50%; }
+  25% { transform: translate(18vw, -10vh) scale(1.15) rotate(25deg); border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+  50% { transform: translate(30vw, 12vh) scale(.85) rotate(-15deg); border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%; }
+  75% { transform: translate(6vw, 20vh) scale(1.2) rotate(10deg); border-radius: 70% 30% 50% 50% / 40% 60% 40% 60%; }
+}
+@keyframes eh-blob-2 { /* light purple */
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0); border-radius: 50%; }
+  25% { transform: translate(-22vw, 18vh) scale(1.2) rotate(-30deg); border-radius: 40% 60% 60% 40% / 70% 30% 70% 30%; }
+  50% { transform: translate(-6vw, 40vh) scale(.9) rotate(15deg); border-radius: 70% 30% 30% 70% / 50% 50% 50% 50%; }
+  75% { transform: translate(14vw, 14vh) scale(1.1) rotate(-10deg); border-radius: 30% 70% 50% 50% / 60% 40% 60% 40%; }
+}
+@keyframes eh-blob-3 { /* lime wave at the bottom */
+  0%, 100% { transform: translate(0, 0) scale(1, 1) rotate(-4deg); border-radius: 50%; }
+  25% { transform: translate(-14vw, -22vh) scale(.8, 1.4) rotate(8deg); border-radius: 60% 40% 70% 30% / 50% 60% 40% 50%; }
+  50% { transform: translate(10vw, -38vh) scale(.7, 1.2) rotate(-12deg); border-radius: 40% 60% 30% 70% / 60% 40% 60% 40%; }
+  75% { transform: translate(16vw, -10vh) scale(1.1, .9) rotate(6deg); border-radius: 70% 30% 50% 50% / 30% 70% 30% 70%; }
+}
+@keyframes eh-blob-4 { /* lime cloud */
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0); border-radius: 50%; }
+  25% { transform: translate(-30vw, -20vh) scale(1.3) rotate(40deg); border-radius: 30% 70% 60% 40% / 50% 30% 70% 50%; }
+  50% { transform: translate(-50vw, -45vh) scale(1) rotate(-20deg); border-radius: 60% 40% 40% 60% / 40% 60% 40% 60%; }
+  75% { transform: translate(-10vw, -50vh) scale(1.2) rotate(15deg); border-radius: 50% 50% 30% 70% / 70% 30% 70% 30%; }
+}
+@keyframes eh-blob-5 { /* light purple, bottom right */
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0); border-radius: 50%; }
+  25% { transform: translate(-25vw, 20vh) scale(1.2) rotate(-25deg); border-radius: 70% 30% 40% 60% / 40% 70% 30% 60%; }
+  50% { transform: translate(-45vw, -10vh) scale(.9) rotate(20deg); border-radius: 40% 60% 70% 30% / 60% 40% 60% 40%; }
+  75% { transform: translate(-15vw, -30vh) scale(1.15) rotate(-5deg); border-radius: 50% 50% 60% 40% / 30% 60% 40% 70%; }
+}
+
+/* =====================================================================
+   Cards v5: black entry tickets
+   Small rounded corners, two notches on the sides, and a stub on the
+   right after a dashed tear line. The stub shows the priority color.
+   (This block replaces the light-purple cards above.)
+   ===================================================================== */
+:root { --card: #0d0d0d; --chart-1: #d7f204; --chart-2: #858ae3; --chart-text: #ffffff; --chart-grid: rgba(255,255,255,.14); }
+
+.eh-pass, .eh-panel {
+  background: rgba(13, 13, 13, .88);
+  color: #fff;
+  --muted: rgba(255, 255, 255, .7);
+  --line: rgba(255, 255, 255, .18);
+  --bs-body-color: #fff;
+  border-radius: 8px;
+  outline: none;
+  box-shadow: inset 0 0 0 1px rgba(133, 138, 227, .55), 0 18px 44px rgba(0, 0, 0, .4);
+}
+a.eh-pass:hover { background: rgba(13, 13, 13, .95); box-shadow: inset 0 0 0 1px var(--lilac), 0 22px 50px rgba(0, 0, 0, .5); }
+
+/* the ticket: text on the left, the stub on the right, notches on both sides */
+.eh-pass {
+  grid-template-columns: minmax(0, 1fr) 58px;
+  -webkit-mask: radial-gradient(circle 11px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 11px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 11px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 11px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.eh-pass-body { padding: 18px 22px 18px 24px; }
+.eh-pass-band, .eh-pass-band[style] {
+  order: 2; margin: 0; position: relative;
+  border-radius: 0 8px 8px 0;
+  border-left: 2px dashed rgba(133, 138, 227, .7);
+  background: transparent !important;
+}
+.eh-pass-band::after {
+  content: "EVENTHERO"; position: absolute; inset: 0; display: grid; place-items: center;
+  writing-mode: vertical-rl; font-family: var(--font-sign); letter-spacing: .3em; font-size: .85rem;
+  color: var(--lilac);
+}
+/* the stub takes the priority color */
+.eh-pass-band.eh-band-Critical { background: var(--lime) !important; }
+.eh-pass-band.eh-band-Critical::after { content: "CRITICAL"; color: var(--ink); }
+.eh-pass-band.eh-band-High { background: var(--purple) !important; }
+.eh-pass-band.eh-band-High::after { content: "HIGH"; color: #fff; }
+.eh-pass-band.eh-band-Medium { background: rgba(133, 138, 227, .85) !important; }
+.eh-pass-band.eh-band-Medium::after { content: "MEDIUM"; color: var(--ink); }
+.eh-pass-band.eh-band-Low::after { content: "LOW"; }
+@media (max-width: 575.98px) {
+  .eh-pass { grid-template-columns: minmax(0, 1fr) 42px; }
+  .eh-pass-body { padding: 16px 16px 16px 20px; }
+  .eh-pass-band::after { font-size: .72rem; }
+}
+
+/* panels (map, lists, charts): the same black, small corners, no notches */
+.eh-panel-title { color: #fff; }
+.eh-panel-title::before { box-shadow: 0 0 0 3px rgba(215, 242, 4, .25); }
+.eh-empty strong { color: #fff; }
+.eh-panel .table { --bs-table-color: #fff; --bs-table-border-color: rgba(255, 255, 255, .15); color: #fff; }
+
+/* text and links inside the black cards */
+.eh-pass a, .eh-panel a { color: var(--lilac); }
+.eh-pass a:hover, .eh-panel a:hover { color: var(--lime); background: none; }
+.eh-pass-meta .ti, .eh-pass .eh-weather .ti, .eh-panel .eh-weather .ti { color: var(--lilac); }
+.eh-pass .text-danger, .eh-panel .text-danger { color: var(--lime) !important; }
+.eh-pass :focus-visible, .eh-panel :focus-visible { outline-color: var(--lime); }
+
+/* badges back to their dark-card colors */
+.eh-sign-New { background: var(--lilac); color: var(--ink); }
+.eh-sign-Medium { background: var(--lilac); color: var(--ink); }
+.eh-sign-Low { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7); }
+.eh-sign-Critical { background: var(--lime); color: var(--ink); box-shadow: none; }
+.eh-sign-Critical::before { background: var(--ink); color: var(--lime); }
+.eh-sign-Rejected, .eh-sign-Cancelled { color: rgba(255, 255, 255, .7); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25); }
+
+/* buttons inside: black buttons turn white so they show on black */
+.eh-pass .eh-btn-ink, .eh-pass .eh-btn-ok, .eh-panel .eh-btn-ink, .eh-panel .eh-btn-ok { background: #fff; color: var(--ink); }
+.eh-pass .eh-btn-ink:hover, .eh-pass .eh-btn-ok:hover, .eh-panel .eh-btn-ink:hover, .eh-panel .eh-btn-ok:hover { color: var(--ink); box-shadow: 0 0 0 4px rgba(133, 138, 227, .45); }
+.eh-pass .eh-btn-danger, .eh-panel .eh-btn-danger { background: var(--lime); color: var(--ink); }
+
+/* the AI tip and the timeline on black */
+.eh-ai-tip { background: rgba(133, 138, 227, .16); box-shadow: inset 0 0 0 1px rgba(133, 138, 227, .35); color: #fff; }
+.eh-ai-tip b { color: var(--lilac); }
+.eh-journey li::after { background: var(--ink); border-color: rgba(255, 255, 255, .35); }
+.eh-journey li.done::before { background: var(--lilac); }
+.eh-journey li.done::after { background: var(--lilac); border-color: var(--lilac); }
+.eh-step.done { background: rgba(133, 138, 227, .3); color: #fff; }
+
+/* the QR code keeps its white square, now with small corners */
+.eh-qr { border-radius: 4px; box-shadow: none; }
+.eh-pass-top { border-bottom-color: rgba(133, 138, 227, .45); }
+
+/* =====================================================================
+   A light frosted layer over the moving colors (softer, calmer)
+   ===================================================================== */
+body::after {
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(13, 13, 13, .6) 100%),
+    rgba(13, 13, 13, .32);
+  -webkit-backdrop-filter: blur(24px) saturate(1.1);
+          backdrop-filter: blur(24px) saturate(1.1);
+}
+
+/* =====================================================================
+   Smaller, thinner tickets
+   ===================================================================== */
+.eh-pass {
+  margin-bottom: 10px;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  -webkit-mask: radial-gradient(circle 8px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 8px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 8px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 8px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}
+.eh-pass-body { padding: 10px 16px 10px 18px; }
+.eh-pass-top { min-height: 0; margin: 0 0 6px; padding: 0 0 6px; }
+.eh-qr, .eh-pass .eh-qr { width: 26px; height: 26px; padding: 2px; }
+.eh-passcode { gap: 8px; }
+.eh-pass .eh-code { font-size: .78rem; }
+.eh-pass-title { font-size: .98rem; margin: 0 0 2px; }
+.eh-pass-meta { font-size: .8rem; gap: 2px 12px; }
+.eh-pass .eh-sign { font-size: .74rem; padding: 2px 9px; }
+.eh-pass .eh-sign-Critical::before { width: 13px; height: 13px; font-size: .65rem; }
+.eh-pass-band::after { font-size: .62rem; letter-spacing: .25em; }
+.eh-pass .eh-ai-tip { padding: 5px 10px; margin: 6px 0; font-size: .82rem; border-radius: 8px; }
+.eh-pass .eh-actions { gap: 6px; margin-top: 6px; }
+.eh-pass .eh-btn-sm, .eh-pass .eh-btn { min-height: 32px; padding: 3px 12px; font-size: .84rem; }
+.eh-pass .form-select, .eh-pass .form-control { min-height: 32px; padding-top: 2px; padding-bottom: 2px; font-size: .85rem; border-radius: 999px; }
+.eh-pass .eh-inline .form-select { min-height: 32px; }
+.eh-pass .eh-actions small, .eh-pass .eh-actions .eh-muted { font-size: .8rem; }
+@media (max-width: 575.98px) {
+  .eh-pass { grid-template-columns: minmax(0, 1fr) 32px; }
+  .eh-pass-body { padding: 10px 12px 10px 16px; }
+  .eh-pass-band::after { font-size: .55rem; }
+}
+
+/* on phones the buttons stay a little bigger for the thumb */
+@media (pointer: coarse) { .eh-pass .eh-btn-sm, .eh-pass .eh-btn, .eh-pass .form-select { min-height: 40px; } }
+
+/* =====================================================================
+   Background v5: one wide arrow of light that slowly enters from the left.
+   The three colors flow along it toward the inside and mix all the time.
+   (Replaces the moving clouds above: only the first two layers are used.)
+   ===================================================================== */
+.eh-smoke i:nth-child(n+3) { display: none; }
+/* the arrow */
+.eh-smoke i:nth-child(1) {
+  left: -12vw; top: 18vh; width: 95vw; height: 52vh;
+  border-radius: 0; opacity: .95; filter: blur(34px);
+  background: linear-gradient(90deg, #613DC1 0%, #858ae3 30%, #d7f204 55%, #858ae3 75%, #613DC1 100%);
+  background-size: 200% 100%;
+  -webkit-mask: radial-gradient(100% 50% at 0% 50%, #000 28%, transparent 72%);
+          mask: radial-gradient(100% 50% at 0% 50%, #000 28%, transparent 72%);
+  transform-origin: left center;
+  animation: eh-arrow-in 14s ease-in-out infinite, eh-arrow-flow 7s linear infinite;
+}
+/* the bright core inside the arrow */
+.eh-smoke i:nth-child(2) {
+  left: -12vw; top: calc(18vh + 20vh); width: 65vw; height: 12vh;
+  border-radius: 50%; opacity: 1; filter: blur(22px);
+  background: linear-gradient(90deg, rgba(215, 242, 4, .85), rgba(255, 255, 255, .5) 60%, transparent);
+  transform-origin: left center;
+  animation: eh-arrow-in 14s ease-in-out infinite;
+}
+@keyframes eh-arrow-in {
+  0%, 100% { transform: scaleX(.35); opacity: .5; }
+  50%      { transform: scaleX(1.05); opacity: 1; }
+}
+@keyframes eh-arrow-flow {
+  from { background-position: 0 0; }
+  to   { background-position: -200% 0; }
+}
+@media (max-width: 767.98px) {
+  .eh-smoke i:nth-child(1) { top: 22vh; height: 40vh; width: 130vw; }
+  .eh-smoke i:nth-child(2) { top: calc(22vh + 15vh); height: 10vh; width: 90vw; }
+}
+
+/* arrow v2: stronger and easier to see through the frosted layer */
+.eh-smoke i:nth-child(1) {
+  filter: blur(26px); opacity: 1;
+  -webkit-mask: radial-gradient(110% 50% at 0% 50%, #000 48%, transparent 82%);
+          mask: radial-gradient(110% 50% at 0% 50%, #000 48%, transparent 82%);
+}
+@keyframes eh-arrow-in {
+  0%, 100% { transform: scaleX(.6); opacity: .75; }
+  50%      { transform: scaleX(1.1); opacity: 1; }
+}
+body::after {
+  background:
+    radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(13, 13, 13, .55) 100%),
+    rgba(13, 13, 13, .18);
+  -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+}
+
+/* =====================================================================
+   Timeline v2: paper plane + icon bubbles (visitor, admin and team see the same box)
+   ===================================================================== */
+.eh-tl { color: #fff; }
+.eh-tl-step-of { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.eh-tl-step-of span { background: var(--lime); color: var(--ink); border-radius: 999px; padding: 2px 12px; font-size: .75rem; font-weight: 600; }
+.eh-tl-track { position: relative; }
+.eh-tl-line { position: absolute; left: 10%; right: 10%; top: 21px; border-top: 2px dashed rgba(133, 138, 227, .45); }
+.eh-tl-trail { position: absolute; left: 10%; top: 20px; border-top: 3px dashed var(--lime); }
+.eh-tl-plane {
+  position: absolute; top: -10px; left: var(--from); z-index: 2; font-size: 1.15rem; color: #fff;
+  transform: translateX(-50%) rotate(8deg); animation: eh-tl-fly 2.6s ease-in-out infinite alternate;
+}
+@keyframes eh-tl-fly { from { left: var(--from); } to { left: var(--to); } }
+.eh-tl-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.eh-tl-steps li { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; position: relative; z-index: 1; }
+.eh-tl-bubble {
+  width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; box-sizing: border-box;
+}
+.eh-tl-done .eh-tl-bubble { background: var(--lilac); color: var(--ink); }
+.eh-tl-now .eh-tl-bubble { background: var(--lime); color: var(--ink); box-shadow: 0 0 0 5px rgba(215, 242, 4, .18); animation: eh-tl-breathe 1.4s ease-in-out infinite; }
+.eh-tl-next .eh-tl-bubble { background: var(--ink); border: 2px dashed var(--lilac); color: var(--lilac); }
+@keyframes eh-tl-breathe { 50% { transform: scale(1.1); } }
+.eh-tl-label { font-size: .8rem; line-height: 1.25; }
+.eh-tl-now .eh-tl-label, .eh-tl-now .eh-tl-time { color: var(--lime); }
+.eh-tl-next .eh-tl-label { color: rgba(255, 255, 255, .45); }
+.eh-tl-time { font-family: "IBM Plex Mono", monospace; font-size: .7rem; color: var(--lilac); }
+.eh-tl-next .eh-tl-time { opacity: .6; }
+.eh-tl-say { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(133, 138, 227, .25); font-size: .9rem; }
+p.eh-tl-say { color: #fff; }
+.eh-tl-say > i { color: var(--lime); font-size: 1.15rem; }
+.eh-tl-say em { display: block; font-style: normal; color: var(--lilac); font-size: .8rem; margin-top: 2px; }
+/* small version on the admin and team cards */
+.eh-tl-compact .eh-tl-step-of { margin-bottom: 8px; }
+.eh-tl-compact .eh-tl-bubble { width: 30px; height: 30px; font-size: .9rem; }
+.eh-tl-compact .eh-tl-line { top: 14px; }
+.eh-tl-compact .eh-tl-trail { top: 13px; }
+.eh-tl-compact .eh-tl-plane { top: -12px; font-size: .9rem; }
+.eh-tl-compact .eh-tl-label { font-size: .68rem; }
+@media (max-width: 420px) {
+  .eh-tl-bubble { width: 36px; height: 36px; font-size: 1rem; }
+  .eh-tl-line { top: 17px; } .eh-tl-trail { top: 16px; }
+  .eh-tl-label { font-size: .68rem; }
+}
+
+/* =====================================================================
+   "Report sent": full-screen light purple, then it goes away by itself (like a bank app)
+   ===================================================================== */
+.eh-sent {
+  position: fixed; inset: 0; z-index: 2000; background: var(--lilac); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+  animation: eh-sent-in .35s ease-out both, eh-sent-out .5s ease-in 4.5s forwards;
+}
+.eh-sent.eh-gone { animation: eh-sent-out .3s ease-in forwards; }
+@keyframes eh-sent-in { from { opacity: 0; transform: scale(1.04); } }
+@keyframes eh-sent-out { to { opacity: 0; visibility: hidden; } }
+.eh-sent-check {
+  width: 92px; height: 92px; border-radius: 50%; background: var(--ink); color: var(--lime);
+  display: flex; align-items: center; justify-content: center; font-size: 3rem; margin-bottom: 18px;
+  animation: eh-sent-pop .5s cubic-bezier(.2, 1.6, .4, 1) .15s both;
+}
+@keyframes eh-sent-pop { from { transform: scale(0); } }
+.eh-sent h1 { font-size: clamp(2rem, 7vw, 3.2rem); margin: 0; color: var(--ink); }
+.eh-sent .eh-code { font-family: "IBM Plex Mono", monospace; margin: 6px 0 20px; display: block; }
+.eh-sent-next {
+  background: rgba(13, 13, 13, .88); color: #fff; border-radius: 8px; padding: 12px 16px;
+  width: 100%; max-width: 300px; text-align: left; font-size: .9rem; line-height: 1.55;
+}
+.eh-sent-next small { display: block; color: var(--lime); letter-spacing: .08em; text-transform: uppercase; font-size: .7rem; }
+.eh-sent-next b { color: var(--lilac); font-weight: 600; }
+.eh-sent .eh-btn-ink { margin-top: 20px; }
+.eh-sent-auto { font-size: .75rem; margin-top: 10px; }
+/* the small timeline inside admin and team cards */
+.eh-tl-card { margin: 10px 0 12px; padding: 10px 6px 8px; border-radius: 8px; background: rgba(133, 138, 227, .1); }
+.eh-tl-compact .eh-tl-time { font-size: .62rem; }
+
+/* =====================================================================
+   Day 19: the Admin's guide on each card (trust + ONE next step + why)
+   ===================================================================== */
+.eh-guide { margin-top: 12px; display: grid; gap: 10px; }
+.eh-trust { border-radius: 8px; background: rgba(255, 255, 255, .06); padding: 8px 12px; color: #fff; }
+.eh-trust summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; font-size: .85rem; }
+.eh-trust summary::-webkit-details-marker { display: none; }
+.eh-trust-meter { width: 70px; height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .15); overflow: hidden; flex: none; }
+.eh-trust-meter i { display: block; height: 100%; border-radius: 6px; background: var(--lilac); }
+.eh-trust-High .eh-trust-meter i { background: var(--lime); }
+.eh-trust-High b { color: var(--lime); }
+.eh-trust-Medium b { color: var(--lilac); }
+.eh-trust-Low .eh-trust-meter i { background: #fff; }
+.eh-trust-Fake .eh-trust-meter i { background: var(--purple); }
+.eh-trust-Fake b { color: var(--lilac); text-decoration: line-through; }
+.eh-trust-why { margin-left: auto; color: var(--lilac); font-size: .75rem; text-decoration: underline; }
+.eh-trust ul { list-style: none; margin: 8px 0 2px; padding: 0; display: grid; gap: 4px; font-size: .8rem; }
+.eh-trust li.good i { color: var(--lime); }
+.eh-trust li.bad { color: rgba(255, 255, 255, .7); }
+.eh-trust li.bad i { color: var(--lilac); }
+.eh-guide-step {
+  border-radius: 8px; padding: 10px 12px; color: #fff;
+  background: rgba(97, 61, 193, .35); box-shadow: inset 3px 0 0 var(--lime);
+}
+.eh-guide-step > small { display: block; color: var(--lime); text-transform: uppercase; letter-spacing: .1em; font-size: .68rem; font-weight: 600; }
+.eh-guide-head { margin: 2px 0 2px; font-weight: 600; font-size: .95rem; }
+.eh-guide-why { margin: 0 0 8px; font-size: .8rem; color: rgba(255, 255, 255, .75); }
+.eh-guide-step form { display: inline-block; margin: 0; }
+.eh-guide-more { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.eh-guide-more form { margin: 0; }
+.eh-guide-more .form-select { width: auto; display: inline-block; }
+
+/* =====================================================================
+   Day 19: photo box (live camera or device) + the camera screen
+   ===================================================================== */
+.eh-photo-box { border-radius: 8px; padding: 12px; background: rgba(133, 138, 227, .12); border: 1px dashed rgba(133, 138, 227, .6); }
+.eh-photo-box[data-rule="Required"] { border-color: var(--lime); }
+.eh-photo-box[data-rule="NotNeeded"] { opacity: .8; }
+.eh-photo-rule { font-weight: 600; font-size: .85rem; margin-bottom: 8px; }
+.eh-photo-box[data-rule="Required"] .eh-photo-rule { color: var(--lime); }
+.eh-photo-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.eh-photo-row img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; display: none; }
+.eh-photo-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.eh-photo-buttons .ti { margin-right: 6px; }
+.eh-fix-list ul { padding-left: 18px; margin-top: 4px; }
+.eh-fix-list:focus { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+.eh-cam { position: fixed; inset: 0; z-index: 2100; background: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+.eh-cam video { width: 100%; max-width: 640px; max-height: 70vh; border-radius: 8px; background: #000; object-fit: cover; }
+.eh-cam-msg { color: #fff; margin: 0; font-size: .9rem; text-align: center; }
+.eh-cam-bar { display: flex; gap: 24px; align-items: center; }
+.eh-cam-bar .eh-btn-ghost { color: #fff; }
+.eh-cam-shot {
+  width: 72px; height: 72px; border-radius: 50%; border: 5px solid #fff; background: var(--lime); color: var(--ink);
+  font-size: 1.8rem; display: flex; align-items: center; justify-content: center;
+}
+.eh-cam-shot:active { transform: scale(.94); }
+/* Day 19: the team's check task and the "next" line */
+.eh-check-task { box-shadow: inset 0 0 0 2px var(--lilac); }
+.eh-check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.eh-check-grid .eh-step { min-height: 52px; font-weight: 600; }
+.eh-check-grid .ti { margin-right: 6px; }
+.eh-next-line { margin: 0 0 8px; font-size: .85rem; color: #fff; }
+.eh-next-line .ti { color: var(--lime); margin-right: 4px; }
+.eh-next-line b { color: var(--lime); }
+
+/* =====================================================================
+   Day 19: teams page + stars
+   ===================================================================== */
+.eh-stars { color: var(--lime); letter-spacing: 1px; white-space: nowrap; }
+.eh-dept-sum { font-family: "Urbanist", sans-serif; text-transform: none; letter-spacing: 0; font-size: .8rem; font-weight: 500; }
+.eh-dept-sum b { color: var(--lime); }
+.eh-group { border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: rgba(133, 138, 227, .1); color: #fff; }
+.eh-group-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+.eh-team-state { border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.eh-team-Available { background: var(--lime); color: var(--ink); }
+.eh-team-Busy { background: var(--purple); color: #fff; }
+.eh-team-OffDuty, .eh-team-Off { background: transparent; color: var(--lilac); border: 1px dashed var(--lilac); }
+.eh-members { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px; font-size: .85rem; }
+.eh-members li { background: rgba(255, 255, 255, .08); border-radius: 999px; padding: 3px 6px 3px 10px; display: inline-flex; align-items: center; gap: 4px; }
+.eh-members li.eh-muted { background: none; padding-left: 0; }
+.eh-link-btn { background: none; border: 0; color: var(--lilac); padding: 0 2px; line-height: 1; }
+.eh-link-btn:hover { color: var(--lime); }
+.eh-group-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.eh-group-actions form { margin: 0; }
+.eh-group-actions .form-select { width: auto; display: inline-block; }
+.eh-reviews { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.eh-reviews li { border-top: 1px solid rgba(133, 138, 227, .25); padding-top: 8px; }
+/* Day 19: picking stars (5 big buttons, the hovered one and the ones before it light up) */
+.eh-star-pick { display: inline-flex; flex-direction: row-reverse; gap: 4px; border: 0; padding: 0; margin: 0; }
+.eh-star-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.eh-star-pick label { font-size: 2rem; color: rgba(255, 255, 255, .25); cursor: pointer; line-height: 1; transition: transform .15s; }
+.eh-star-pick label:hover, .eh-star-pick label:hover ~ label,
+.eh-star-pick input:checked ~ label { color: var(--lime); }
+.eh-star-pick label:active { transform: scale(.9); }
+.eh-star-pick input:focus-visible + label { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 4px; }
+.eh-rate { box-shadow: inset 3px 0 0 var(--lime); }
+.eh-big-stars .eh-stars { font-size: 1.4rem; }
+
+/* =====================================================================
+   Day 19: big-screen mode (wall screen / projector)
+   ===================================================================== */
+body.eh-bigscreen main.container { max-width: none; padding: 18px 28px; }
+.eh-bs-top { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; color: #fff; }
+.eh-bs-top h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.6rem); flex: 1; }
+.eh-bs-live { display: inline-flex; align-items: center; gap: 6px; color: var(--lime); font-weight: 700; text-transform: uppercase; letter-spacing: .1em; font-size: .8rem; }
+.eh-bs-live i { width: 10px; height: 10px; border-radius: 50%; background: var(--lime); animation: eh-pulse 2s ease-out infinite; }
+.eh-bs-clock { font-family: "IBM Plex Mono", monospace; font-size: 1.6rem; color: #fff; }
+.eh-bs-top .eh-btn-ghost { color: #fff; }
+.eh-bs-board { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.eh-bs-board b { font-size: clamp(2.4rem, 5vw, 4.4rem); }
+.eh-bs-board small { font-size: .4em; opacity: .6; }
+.eh-bs-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.eh-bs-map .eh-map { height: 62vh; }
+.eh-bs-list { display: grid; gap: 10px; align-content: start; max-height: 66vh; overflow: auto; }
+.eh-bs-item { margin: 0; padding: 12px 14px; }
+.eh-bs-Critical { box-shadow: inset 4px 0 0 var(--lime); }
+.eh-bs-High { box-shadow: inset 4px 0 0 var(--lilac); }
+.eh-bs-title { font-weight: 600; font-size: 1.05rem; margin: 4px 0 0; color: #fff; }
+.eh-trust-chip { border-radius: 999px; padding: 2px 8px; font-size: .7rem; font-weight: 600; background: rgba(255, 255, 255, .1); color: #fff; }
+.eh-trust-chip.eh-trust-High { background: var(--lime); color: var(--ink); }
+.eh-trust-chip.eh-trust-Medium { background: var(--lilac); color: var(--ink); }
+.eh-bs-foot { margin: 14px 0 0; color: #fff; text-align: center; }
+@media (max-width: 991px) {
+  .eh-bs-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .eh-bs-main { grid-template-columns: 1fr; }
+}
+/* Day 19: event setup checklist */
+.eh-setup { margin-bottom: 14px; color: #fff; }
+.eh-setup ol { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 8px; }
+.eh-setup li a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; text-decoration: none;
+  color: #fff; border: 1px dashed rgba(133, 138, 227, .7); font-size: .85rem; }
+.eh-setup li.done a { background: var(--lilac); color: var(--ink); border-style: solid; border-color: var(--lilac); }
+.eh-setup li.now a { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.eh-setup p { margin: 0; font-size: .9rem; }
+.eh-setup p .ti { color: var(--lime); }
+/* Day 19 (2): full story under the timeline, live parts, chat, "team is coming", visitor satisfaction */
+.eh-live-dot { display: inline-block; width: 8px; height: 8px; margin-inline-start: 6px; border-radius: 50%; background: var(--purple);
+  vertical-align: middle; animation: eh-pulse 2s ease-out infinite; }
+.eh-just-updated { animation: eh-flash 1.2s ease-out; }
+@keyframes eh-flash { from { box-shadow: 0 0 0 4px var(--lime); } to { box-shadow: 0 0 0 0 transparent; } }
+.eh-story { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.eh-story summary { cursor: pointer; font-weight: 600; font-size: .9rem; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.eh-story summary::-webkit-details-marker { display: none; }
+.eh-story ol { list-style: none; margin: 8px 0 0; padding: 0; position: relative; }
+.eh-story ol::before { content: ""; position: absolute; inset-inline-start: 46px; top: 6px; bottom: 6px; border-inline-start: 2px dotted var(--ink); opacity: .35; }
+.eh-story li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; padding: 4px 0; position: relative; }
+.eh-story li::before { content: ""; position: absolute; inset-inline-start: 42px; top: 10px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--ink); border: 2px solid var(--lilac); }
+.eh-story-time { font-family: "IBM Plex Mono", monospace; font-size: .78rem; padding-top: 2px; }
+.eh-story-text { display: flex; flex-direction: column; padding-inline-start: 8px; }
+.eh-story-text small { color: var(--muted); }
+.eh-story-note { font-size: .85rem; font-style: italic; }
+
+.eh-chat-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.eh-chat-empty { color: var(--muted); font-size: .9rem; }
+.eh-msg { max-width: 82%; align-self: flex-start; padding: 6px 10px; border-radius: 4px 14px 14px 14px; background: var(--white); color: var(--ink);
+  display: flex; flex-direction: column; box-shadow: 0 2px 0 rgba(13, 13, 13, .15); }
+.eh-msg small { font-size: .72rem; color: var(--muted); }
+.eh-msg span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.eh-msg-admin { border-inline-start: 4px solid var(--purple); }
+.eh-msg-team { border-inline-start: 4px solid var(--lime); }
+.eh-msg-mine { align-self: flex-end; background: var(--ink); color: var(--white); border-radius: 14px 4px 14px 14px; border: 0; }
+.eh-msg-mine small { color: rgba(255, 255, 255, .7); }
+.eh-chat-form { display: flex; gap: 6px; margin-top: 8px; }
+.eh-chat-form .eh-btn { flex: none; }
+.eh-chat-error { margin: 6px 0 0; font-size: .85rem; font-weight: 600; }
+.eh-chat-fold { margin-top: 8px; }
+.eh-chat-fold > summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .85rem;
+  padding: 3px 12px; border-radius: 999px; border: 1px solid var(--ink); list-style: none; }
+.eh-chat-fold > summary::-webkit-details-marker { display: none; }
+.eh-chat-fold[open] > summary { background: var(--ink); color: var(--white); }
+.eh-chat-fold > .eh-chat { margin-top: 8px; }
+.eh-chat-count { background: var(--lime); color: var(--ink); border-radius: 999px; padding: 0 7px; font-size: .72rem; }
+
+.eh-track-line { display: flex; align-items: center; gap: 6px; }
+.eh-track-line .ti { animation: eh-pulse 2s ease-out infinite; border-radius: 50%; }
+.eh-coming { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px 12px; border-radius: 999px;
+  background: var(--lime); color: var(--ink); font-weight: 600; }
+
+.eh-sat-big { font-family: "Anton", sans-serif; line-height: 1; }
+.eh-sat-big b { font-size: 3.4rem; font-weight: 400; }
+.eh-sat-big span { font-size: 1.2rem; margin-inline-start: 4px; opacity: .7; }
+.eh-sat-teams { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.eh-sat-teams li { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .9rem; }
+.eh-sat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eh-sat-bar { height: 10px; border-radius: 999px; background: rgba(13, 13, 13, .15); overflow: hidden; }
+.eh-sat-bar i { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
+.eh-sat-num { font-family: "IBM Plex Mono", monospace; }
+.eh-sat-quotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
+.eh-sat-quotes blockquote { margin: 0; padding: 10px 12px; background: var(--white); border-radius: 4px 14px 14px 14px; }
+.eh-sat-quotes p { margin: 0 0 4px; }
+.eh-sat-quotes footer { font-size: .8rem; color: var(--muted); }
+/* Day 19: Arabic (right to left). The site fonts have no Arabic letters, so Arabic uses the computer's own font. */
+.eh-lang { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35);
+  color: #fff; text-decoration: none; font-size: .85rem; }
+.eh-lang:hover, .eh-lang:focus-visible { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+.eh-lang[lang="ar"] { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+html[lang="ar"] body { font-family: "Urbanist", "Segoe UI", Tahoma, Arial, sans-serif; }
+html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] .eh-guide-head { font-family: "Anton", "Segoe UI", Tahoma, sans-serif; letter-spacing: 0; text-transform: none; }
+html[lang="ar"] .eh-code, html[lang="ar"] .leaflet-container, html[lang="ar"] input[type="tel"], html[lang="ar"] input[type="email"] { direction: ltr; }
+html[lang="ar"] .eh-code { unicode-bidi: isolate; }
+html[dir="rtl"] .eh-tl-trail { left: auto; right: 10%; }
+html[dir="rtl"] .eh-tl-plane { left: auto; right: var(--from); transform: translateX(50%) scaleX(-1) rotate(8deg); animation-name: eh-tl-fly-rtl; }
+@keyframes eh-tl-fly-rtl { from { right: var(--from); } to { right: var(--to); } }
+html[dir="rtl"] .ti-arrow-right, html[dir="rtl"] .ti-send:not(.eh-tl-plane) { transform: scaleX(-1); }
+/* Day 19: chat fixes: my own messages in purple (seen on light and dark cards), names always readable, mixed Arabic/English text in the right order */
+.eh-msg small { color: rgba(13, 13, 13, .62); }
+.eh-msg-mine { background: var(--purple); color: var(--white); }
+.eh-msg-mine small { color: rgba(255, 255, 255, .75); }
+.eh-msg span, .eh-story-note, .eh-coming span { unicode-bidi: plaintext; }
+/* Day 19: satisfaction and chat button follow the card's own text color, so they show on light and dark cards */
+.eh-sat-bar { background: color-mix(in srgb, currentColor 20%, transparent); }
+.eh-sat-bar i { background: currentColor; }
+.eh-sat-quotes blockquote { color: var(--ink); }
+.eh-sat-quotes footer { color: rgba(13, 13, 13, .62); }
+.eh-chat-fold > summary { border-color: currentColor; }
+.eh-chat-fold[open] > summary { background: var(--lime); color: var(--ink); border-color: var(--lime); }

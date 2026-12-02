@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventHero Design Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#050816; --deep:#0B1033; --panel:rgba(255,255,255,.06); --line:rgba(255,255,255,.12);
+    --cyan:#00E5FF; --blue:#3D5AFE; --violet:#9D4EDD; --pink:#FF3CAC; --sos:#FF2E4C;
+    --ok:#00E5A0; --warn:#FFB020; --text:#EEF2FF; --muted:#9AA3C7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Outfit',system-ui,sans-serif;background:var(--night);color:var(--text);overflow-x:hidden}
+  /* moving stage lights */
+  .lights{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .lights span{position:absolute;width:520px;height:520px;border-radius:50%;filter:blur(110px);opacity:.55;animation:float 14s ease-in-out infinite}
+  .lights span:nth-child(1){background:var(--blue);top:-140px;left:-120px}
+  .lights span:nth-child(2){background:var(--violet);top:30%;right:-160px;animation-delay:-5s}
+  .lights span:nth-child(3){background:var(--cyan);bottom:-200px;left:30%;opacity:.35;animation-delay:-9s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(120px,80px) scale(1.15)}66%{transform:translate(-80px,140px) scale(.9)}}
+  .beam{position:fixed;top:-20%;width:180px;height:140%;background:linear-gradient(180deg,rgba(0,229,255,.18),transparent 70%);transform-origin:top center;z-index:0;pointer-events:none;animation:sweep 9s ease-in-out infinite}
+  .beam.b1{left:18%}.beam.b2{right:18%;animation-delay:-4.5s;background:linear-gradient(180deg,rgba(157,78,221,.2),transparent 70%)}
+  @keyframes sweep{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+  main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:56px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.5px}
+  .logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;font-style:normal;box-shadow:0 0 24px rgba(0,229,255,.6)}
+  .navlinks{display:flex;gap:26px;color:var(--muted);font-size:15px}
+  .btn{border:none;border-radius:999px;padding:11px 22px;font:600 15px 'Outfit';cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--blue),var(--violet));box-shadow:0 0 24px rgba(61,90,254,.55);transition:transform .2s,box-shadow .2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 0 38px rgba(157,78,221,.8)}
+  .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;margin-bottom:70px}
+  .tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--cyan);background:rgba(0,229,255,.08);margin-bottom:18px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--sos);box-shadow:0 0 10px var(--sos);animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  h1{font-size:clamp(38px,6vw,68px);line-height:1.02;font-weight:800;margin-bottom:18px}
+  .grad{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink),var(--cyan));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+  @keyframes shine{to{background-position:300% 0}}
+  .lead{color:var(--muted);font-size:18px;line-height:1.6;max-width:520px;margin-bottom:26px}
+  .types{display:flex;flex-wrap:wrap;gap:10px}
+  .types span{padding:8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;backdrop-filter:blur(8px)}
+  /* SOS phone */
+  .phone{justify-self:center;width:290px;border-radius:38px;padding:12px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.03));border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(61,90,254,.25)}
+  .screen{border-radius:28px;background:linear-gradient(180deg,#0B1033,#060A22);padding:22px 18px 26px;text-align:center}
+  .screen small{color:var(--muted)}
+  .screen h3{font-size:20px;margin:4px 0 26px}
+  .sos{position:relative;width:170px;height:170px;margin:0 auto 26px;border-radius:50%;border:none;cursor:pointer;color:#fff;font:800 38px 'Outfit';background:radial-gradient(circle at 35% 30%,#FF6B81,var(--sos) 55%,#B0102A);box-shadow:0 0 40px rgba(255,46,76,.8),inset 0 -8px 20px rgba(0,0,0,.35)}
+  .sos em{display:block;font:400 13px 'Outfit';font-style:normal;opacity:.9}
+  .sos::before,.sos::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--sos);animation:ring 2.2s ease-out infinite}
+  .sos::after{animation-delay:1.1s}
+  @keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.75);opacity:0}}
+  .sos .fill{position:absolute;inset:-8px;border-radius:50%;background:conic-gradient(#fff var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%)}
+  .row{display:flex;gap:10px}
+  .row div{flex:1;padding:12px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+  .hint{margin-top:14px;font-size:12px;color:var(--muted);min-height:16px}
+  /* dashboard */
+  .section-title{font-size:28px;font-weight:600;margin-bottom:20px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+  .card{padding:20px;border-radius:20px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px);transition:transform .25s,border-color .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-4px);border-color:rgba(0,229,255,.5);box-shadow:0 0 30px rgba(0,229,255,.2)}
+  .card p{color:var(--muted);font-size:14px}
+  .card b{display:block;font-size:38px;font-weight:800;margin-top:6px}
+  .card.crit{border-color:rgba(255,46,76,.5);box-shadow:0 0 28px rgba(255,46,76,.25)}
+  .card.crit b{color:var(--sos);text-shadow:0 0 18px rgba(255,46,76,.7)}
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  .map{position:relative;height:330px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:
+      radial-gradient(ellipse 46% 38% at 50% 50%,rgba(61,90,254,.25),transparent 70%),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 34px),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 34px),#070B26}
+  .stadium{position:absolute;left:50%;top:50%;width:300px;height:200px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(0,229,255,.45);box-shadow:0 0 40px rgba(0,229,255,.25),inset 0 0 40px rgba(0,229,255,.12)}
+  .stadium::after{content:"";position:absolute;inset:44px 70px;border-radius:12px;border:1px solid rgba(0,229,255,.3)}
+  .pin{position:absolute;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%)}
+  .pin::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;animation:ping 1.8s ease-out infinite}
+  @keyframes ping{to{transform:scale(3.2);opacity:0}}
+  .pin.red{background:var(--sos);box-shadow:0 0 14px var(--sos)}
+  .pin.amber{background:var(--warn);box-shadow:0 0 14px var(--warn)}
+  .pin.green{background:var(--ok);box-shadow:0 0 14px var(--ok)}
+  .pin.cyan{background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+  .maplabel{position:absolute;left:16px;top:14px;font-size:13px;color:var(--muted)}
+  .feed{display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);animation:slide .6s both}
+  .item:nth-child(2){animation-delay:.15s}.item:nth-child(3){animation-delay:.3s}.item:nth-child(4){animation-delay:.45s}
+  @keyframes slide{from{opacity:0;transform:translateX(30px)}}
+  .bar{width:4px;align-self:stretch;border-radius:4px}
+  .item div{flex:1}.item small{color:var(--muted);font-size:12px}
+  .pill{font-size:12px;padding:4px 10px;border-radius:999px;font-weight:600}
+  .palette{display:grid;grid-template-columns:repeat(7,1fr);gap:12px;margin-top:70px}
+  .sw{height:110px;border-radius:18px;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;font-size:13px;font-weight:600}
+  .sw small{font-weight:400;opacity:.85}
+  @media (max-width:900px){.hero,.grid2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.palette{grid-template-columns:repeat(4,1fr)}.navlinks{display:none}}
+</style>
+</head>
+<body>
+<div class="lights"><span></span><span></span><span></span></div>
+<div class="beam b1"></div><div class="beam b2"></div>
+
+<main>
+  <nav>
+    <div class="logo"><i>⚡</i>EventHero</div>
+    <div class="navlinks"><span>Events</span><span>Live map</span><span>How it works</span></div>
+    <button class="btn">Log in</button>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <div class="tag"><span class="dot"></span>Live now · 2 events tonight</div>
+      <h1>Enjoy the show.<br><span class="grad">We've got your back.</span></h1>
+      <p class="lead">One tap to report a problem at any event. Our control room sees it live, and the nearest team is on the way.</p>
+      <div class="types"><span>⚽ Matches</span><span>🎤 Concerts</span><span>🎪 Festivals</span><span>🏢 Expos</span><span>🏃 Marathons</span></div>
+    </div>
+
+    <div class="phone">
+      <div class="screen">
+        <small>Lusail Stadium · Final match</small>
+        <h3>Need help?</h3>
+        <button class="sos" id="sos"><span class="fill" id="fill"></span>SOS<em>Hold 3 seconds</em></button>
+        <div class="row"><div>📷<br>Report</div><div>🔳<br>Scan QR</div><div>👧<br>Lost child</div></div>
+        <div class="hint" id="hint">Try it: press and hold the button</div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="section-title">Control room</h2>
+  <div class="stats">
+    <div class="card"><p>Total reports</p><b data-n="128">0</b></div>
+    <div class="card"><p>New</p><b data-n="14">0</b></div>
+    <div class="card crit"><p>Critical</p><b data-n="3">0</b></div>
+    <div class="card"><p>Resolved</p><b data-n="96" style="color:var(--ok)">0</b></div>
+  </div>
+  <div class="grid2">
+    <div class="map">
+      <span class="maplabel">Live map · Lusail Stadium</span>
+      <div class="stadium"></div>
+      <span class="pin red" style="left:38%;top:32%"></span>
+      <span class="pin amber" style="left:62%;top:40%"></span>
+      <span class="pin green" style="left:55%;top:68%"></span>
+      <span class="pin cyan" style="left:30%;top:62%"></span>
+      <span class="pin amber" style="left:70%;top:62%"></span>
+    </div>
+    <div class="feed">
+      <div class="item"><span class="bar" style="background:var(--sos);box-shadow:0 0 10px var(--sos)"></span><div>Lost child, Gate 5<br><small>2 min ago · AI: Critical</small></div><span class="pill" style="background:rgba(255,46,76,.18);color:#FF8A9B">Critical</span></div>
+      <div class="item"><span class="bar" style="background:var(--warn)"></span><div>Crowd at North Stand<br><small>6 min ago · 10 people reported</small></div><span class="pill" style="background:rgba(255,176,32,.16);color:#FFCB6B">High</span></div>
+      <div class="item"><span class="bar" style="background:var(--cyan)"></span><div>Spill near food court<br><small>12 min ago · Cleaning A on the way</small></div><span class="pill" style="background:rgba(0,229,255,.14);color:#7DF0FF">Assigned</span></div>
+      <div class="item"><span class="bar" style="background:var(--ok)"></span><div>Broken seat, row 12<br><small>20 min ago · solved in 4 min</small></div><span class="pill" style="background:rgba(0,229,160,.14);color:#6DF5C6">Resolved</span></div>
+    </div>
+  </div>
+
+  <div class="palette">
+    <div class="sw" style="background:#050816;border:1px solid var(--line)">Night<small>#050816</small></div>
+    <div class="sw" style="background:#3D5AFE">Electric blue<small>#3D5AFE</small></div>
+    <div class="sw" style="background:#00E5FF;color:#04202A">Neon cyan<small>#00E5FF</small></div>
+    <div class="sw" style="background:#9D4EDD">Violet<small>#9D4EDD</small></div>
+    <div class="sw" style="background:#FF2E4C">SOS red<small>#FF2E4C</small></div>
+    <div class="sw" style="background:#00E5A0;color:#03291E">Resolved<small>#00E5A0</small></div>
+    <div class="sw" style="background:#FFB020;color:#3A2600">High<small>#FFB020</small></div>
+  </div>
+</main>
+
+<script>
+  // count-up numbers
+  document.querySelectorAll('[data-n]').forEach(el => {
+    const end = +el.dataset.n; let n = 0; const step = Math.max(1, Math.round(end / 40));
+    const t = setInterval(() => { n = Math.min(end, n + step); el.textContent = n; if (n === end) clearInterval(t); }, 30);
+  });
+  // hold-to-send SOS
+  const sos = document.getElementById('sos'), fill = document.getElementById('fill'), hint = document.getElementById('hint');
+  let start = 0, raf = 0;
+  const tick = () => {
+    const p = Math.min(100, (performance.now() - start) / 30);
+    fill.style.setProperty('--p', p + '%');
+    if (p >= 100) { hint.textContent = 'Help is on the way. Team Medical A, 2 min'; stop(false); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  const begin = e => { e.preventDefault(); start = performance.now(); hint.textContent = 'Keep holding...'; raf = requestAnimationFrame(tick); };
+  const stop = (reset = true) => { cancelAnimationFrame(raf); if (reset) { fill.style.setProperty('--p', '0%'); if (hint.textContent === 'Keep holding...') hint.textContent = 'Hold for 3 seconds to send'; } };
+  sos.addEventListener('pointerdown', begin);
+  ['pointerup', 'pointerleave'].forEach(ev => sos.addEventListener(ev, () => stop()));
+</script>
+</body>
+</html>

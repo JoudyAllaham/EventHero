@@ -1,0 +1,124 @@
+@model AnalyticsViewModel
+@{
+    ViewData["Title"] = "Analytics";
+    var d = Model.Data;
+    string Min(double? m) => m == null ? "-" : m.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " min";
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>Analytics</h1>
+        <p>Learn from the numbers: where, when and how fast.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <form method="get" class="m-0">
+            <select name="eventId" class="form-select" onchange="this.form.submit()" aria-label="Event">
+                <option value="">All my events</option>
+                @foreach (var e in Model.Events)
+                {
+                    <option value="@e.EventId" selected="@(e.EventId == Model.EventId)">@e.EventName</option>
+                }
+            </select>
+        </form>
+        <a class="eh-btn eh-btn-sm eh-btn-ink" asp-action="Export" asp-route-eventId="@Model.EventId" asp-route-format="csv">CSV</a>
+        <a class="eh-btn eh-btn-sm eh-btn-ink" asp-action="Export" asp-route-eventId="@Model.EventId" asp-route-format="pdf">PDF</a>
+    </div>
+</div>
+
+@if (d == null)
+{
+    <div class="eh-panel eh-empty"><strong>No numbers now</strong><p>@(Model.Error ?? "Please try again.")</p></div>
+    return;
+}
+
+@* Resolved vs unresolved: the numbers are the chart *@
+<div class="eh-board">
+    <div class="eh-board-cell"><span>Total</span><b>@d.Total</b></div>
+    <div class="eh-board-cell"><span>Resolved</span><b>@d.Resolved</b></div>
+    <div class="eh-board-cell"><span>Unresolved</span><b>@d.Unresolved</b></div>
+    <div class="eh-board-cell"><span>Rejected</span><b>@d.Rejected</b></div>
+</div>
+
+@if (d.Total == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No reports yet</strong><p>The charts fill as reports arrive.</p></div>
+    return;
+}
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6"><div class="eh-panel h-100"><div class="eh-panel-title">By category</div><div class="eh-chart" id="chartCategory"></div></div></div>
+    <div class="col-12 col-lg-6"><div class="eh-panel h-100"><div class="eh-panel-title">By priority</div><div class="eh-chart" id="chartPriority"></div></div></div>
+    <div class="col-12 col-lg-6"><div class="eh-panel h-100"><div class="eh-panel-title">By zone</div><div class="eh-chart" id="chartZone"></div></div></div>
+    <div class="col-12 col-lg-6"><div class="eh-panel h-100"><div class="eh-panel-title">Per hour of the day</div><div class="eh-chart" id="chartHour"></div></div></div>
+    <div class="col-12 col-lg-6"><div class="eh-panel h-100"><div class="eh-panel-title">Per month: resolved and not resolved</div><div class="eh-chart" id="chartMonth"></div></div></div>
+    <div class="col-12 col-lg-6"><div class="eh-panel h-100"><div class="eh-panel-title">Average response time per team (minutes)</div><div class="eh-chart" id="chartTeam"></div></div></div>
+</div>
+
+@* Day 19: how happy the visitors were with the teams (1-5 stars, given after a report is solved) *@
+@{
+    var rated = Model.Reviews.Sum(x => x.Count);
+    var avg = rated == 0 ? 0 : Model.Reviews.Sum(x => x.Average * x.Count) / rated;
+    var teamStars = Model.Reviews.SelectMany(x => x.Teams).OrderByDescending(t => t.Average).ThenByDescending(t => t.Count).ToList();
+    var latest = Model.Reviews.SelectMany(x => x.Latest).OrderByDescending(x => x.CreatedAt).Take(5).ToList();
+}
+<div class="eh-panel mt-3 eh-satisfaction">
+    <div class="eh-panel-title">Visitor satisfaction</div>
+    @if (rated == 0)
+    {
+        <p class="eh-muted mb-0">No stars yet. Visitors rate the team after their report is solved.</p>
+    }
+    else
+    {
+        <div class="row g-3 align-items-start">
+            <div class="col-12 col-md-4">
+                <div class="eh-sat-big">
+                    <b>@avg.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)</b><span>/ 5</span>
+                </div>
+                @Html.Stars(avg)
+                <p class="eh-muted small mt-1 mb-0">from @rated review@(rated == 1 ? "" : "s")</p>
+            </div>
+            <div class="col-12 col-md-8">
+                <ul class="eh-sat-teams">
+                    @foreach (var t in teamStars)
+                    {
+                        <li>
+                            <span class="eh-sat-name">@t.TeamName</span>
+                            <span class="eh-sat-bar" aria-hidden="true"><i style="width:@((t.Average * 20).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                            <span class="eh-sat-num">@t.Average.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) <small>(@t.Count)</small></span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+        @if (latest.Any(x => x.Comment != null))
+        {
+            <div class="eh-sat-quotes">
+                @foreach (var q in latest.Where(x => x.Comment != null))
+                {
+                    <blockquote><p>"@q.Comment"</p><footer>@Html.Stars(q.Stars) @q.ReviewerName, about @q.TeamName</footer></blockquote>
+                }
+            </div>
+        }
+    }
+</div>
+
+<div class="eh-panel mt-3">
+    <div class="eh-panel-title">Teams</div>
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead><tr><th>Team</th><th>Tasks</th><th>Resolved</th><th>Arrives in</th><th>Resolves in</th></tr></thead>
+            <tbody>
+                @foreach (var t in d.Teams)
+                {
+                    <tr><td>@t.TeamName</td><td>@t.Tasks</td><td>@t.Resolved</td><td>@Min(t.AvgResponseMinutes)</td><td>@Min(t.AvgResolveMinutes)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="application/json" id="chartData">@Json.Serialize(d)</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="~/js/analytics.js" asp-append-version="true"></script>
+}

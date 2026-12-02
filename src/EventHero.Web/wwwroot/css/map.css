@@ -1,0 +1,39 @@
+/* Day 12: map pages */
+
+/* Bootstrap's d-flex would show a hidden box, so "hidden" must win */
+.eh-login [hidden] {
+    display: none !important;
+}
+.eh-map {
+    height: 65vh;
+    min-height: 360px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+
+.eh-map-small {
+    height: 45vh;
+    min-height: 300px;
+    cursor: crosshair;
+}
+
+.eh-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.eh-legend i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: -1px;
+}
+
+.eh-minutes {
+    width: 60px;
+    padding: 0 4px;
+}

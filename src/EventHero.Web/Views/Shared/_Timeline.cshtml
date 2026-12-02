@@ -1,0 +1,80 @@
+@model TimelineViewModel
+@{
+    // Where the report is now: 0 = Received ... 4 = Resolved (Closed counts as Resolved)
+    var status = Model.Status == IncidentStatus.Closed ? IncidentStatus.Resolved : Model.Status;
+    var now = Array.FindIndex(ViewHelpers.Journey, j => j.Status == status);
+    if (now < 0) now = 0;
+    var finished = status == IncidentStatus.Resolved;
+
+    // The 5 bubbles sit at 10%, 30%, 50%, 70%, 90%. The lime trail runs up to the current one,
+    // and the paper plane flies from the last finished bubble to the current one.
+    var trail = now * 20;
+    var planeFrom = Math.Max(now - 1, 0) * 20 + 10;
+    var planeTo = now * 20 + 10;
+    var lastNote = Model.Updates.LastOrDefault(u => !string.IsNullOrWhiteSpace(u.Note))?.Note;
+}
+<div class="eh-tl @(Model.Compact ? "eh-tl-compact" : "")" role="group" aria-label="Report timeline, step @(now + 1) of 5">
+    <div class="eh-tl-step-of"><span>Step @(now + 1) of 5</span></div>
+    <div class="eh-tl-track">
+        <div class="eh-tl-line" aria-hidden="true"></div>
+        <div class="eh-tl-trail" style="width:@(trail)%" aria-hidden="true"></div>
+        @if (!finished)
+        {
+            <i class="ti ti-send eh-tl-plane" style="--from:@(planeFrom)%; --to:@(planeTo)%" aria-hidden="true"></i>
+        }
+        <ol class="eh-tl-steps">
+            @for (var i = 0; i < ViewHelpers.Journey.Length; i++)
+            {
+                var step = ViewHelpers.Journey[i];
+                var state = i < now || (finished && i == now) ? "done" : i == now ? "now" : "next";
+                // The story uses team steps too: "CheckReal" = checked, "Accepted" = the team started
+                string[] names = step.Status switch
+                {
+                    IncidentStatus.Approved => ["Approved", "CheckReal"],
+                    IncidentStatus.InProgress => ["InProgress", "Accepted"],
+                    _ => [step.Status.ToString()]
+                };
+                var hit = Model.Updates.FirstOrDefault(u => names.Contains(u.NewStatus));
+                var when = hit?.CreatedAt ?? (i == 0 ? Model.CreatedAt : (DateTime?)null);
+                // Day 19: hover a bubble: who did it and how long after the report
+                var tip = hit == null ? null : $"{hit.By}, {ViewHelpers.Took(hit.CreatedAt - Model.CreatedAt)} after the report";
+                <li class="eh-tl-@state" @(state == "now" ? "aria-current=step" : "") title="@tip">
+                    <span class="eh-tl-bubble"><i class="ti @ViewHelpers.JourneyIcons[i]" aria-hidden="true"></i></span>
+                    <span class="eh-tl-label">@step.Label</span>
+                    <span class="eh-tl-time">@(state != "next" && when != null ? when.Value.ToLocalTime().ToString("HH:mm") : "--:--")</span>
+                </li>
+            }
+        </ol>
+    </div>
+    @if (!Model.Compact)
+    {
+        <p class="eh-tl-say"><i class="ti ti-info-circle" aria-hidden="true"></i><span>@ViewHelpers.NowText(Model.Status)@if (lastNote != null) {<em> Last update: @lastNote</em>}</span></p>
+
+        @* Day 19: the full story: every step, who did it, and how long it took *@
+        @if (Model.Updates.Count > 0)
+        {
+            <details class="eh-story">
+                <summary><i class="ti ti-list-details" aria-hidden="true"></i> Full story (@Model.Updates.Count steps)</summary>
+                <ol>
+                    <li>
+                        <span class="eh-story-time">@Model.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
+                        <span class="eh-story-text"><b>Report sent</b></span>
+                    </li>
+                    @{ var prev = Model.CreatedAt; }
+                    @foreach (var u in Model.Updates.Where(u => u.NewStatus != "New"))
+                    {
+                        <li>
+                            <span class="eh-story-time">@u.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
+                            <span class="eh-story-text">
+                                <b>@ViewHelpers.StoryText(u.NewStatus)</b>
+                                <small>@u.By &middot; after @ViewHelpers.Took(u.CreatedAt - prev)</small>
+                                @if (!string.IsNullOrWhiteSpace(u.Note)) { <span class="eh-story-note">@u.Note</span> }
+                            </span>
+                        </li>
+                        prev = u.CreatedAt;
+                    }
+                </ol>
+            </details>
+        }
+    }
+</div>

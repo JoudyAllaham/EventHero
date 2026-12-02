@@ -1,0 +1,65 @@
+@model List<EventHero.Application.LostChildren.LostChildDto>
+@{
+    ViewData["Title"] = "Lost children";
+    var missing = Model.Where(c => !c.IsFound).ToList();
+    var found = Model.Where(c => c.IsFound).Take(5).ToList();
+}
+
+<div class="eh-page-head">
+    <div>
+        <h1>Lost children</h1>
+        <p>Look out for these children. Tap "Found" the moment you have them.</p>
+    </div>
+</div>
+
+@if (missing.Count == 0)
+{
+    <div class="eh-panel eh-empty"><strong>No missing child</strong><p>An alert pops up here with the photo.</p></div>
+}
+
+@foreach (var c in missing)
+{
+    <div class="eh-pass">
+        <div class="eh-pass-band eh-band-Critical"></div>
+        <div class="eh-pass-body">
+            <div class="eh-pass-top">
+                @Html.PassCode(c.ReferenceNumber)
+                <span class="eh-sign eh-sign-Critical">Missing</span>
+            </div>
+            <div class="d-flex gap-3">
+                @if (c.PhotoUrl != null)
+                {
+                    var parts = c.PhotoUrl.Split('/');
+                    <img src="/photos/@parts[2]/@parts[4]" alt="Photo of @c.ChildName" style="width:110px;height:110px;object-fit:cover;border-radius:12px;flex:none" />
+                }
+                <div>
+                    <p class="eh-summary mb-1">@c.ChildName, @c.Age years</p>
+                    <p class="mb-1">@c.Clothes</p>
+                    @if (c.LastSeenZoneName != null) { <p class="mb-1 eh-muted"><i class="ti ti-map-pin" aria-hidden="true"></i> Last seen: @c.LastSeenZoneName</p> }
+                    <small class="eh-muted">Reported @c.CreatedAt.ToLocalTime().ToString("HH:mm")</small>
+                </div>
+            </div>
+            <form asp-action="Found" method="post" class="mt-3">
+                <input type="hidden" name="id" value="@c.IncidentId" />
+                <button class="eh-btn eh-btn-ok eh-btn-block"><i class="ti ti-check" aria-hidden="true"></i> Found</button>
+            </form>
+        </div>
+    </div>
+}
+
+@if (found.Count > 0)
+{
+    <h2 class="mt-4 mb-2 eh-muted">Found</h2>
+    foreach (var c in found)
+    {
+        <p class="mb-1"><span class="eh-sign eh-sign-found">Found</span> @c.ChildName &middot; @c.FoundAt?.ToLocalTime().ToString("HH:mm")</p>
+    }
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("eh:notification", e => {
+            if (e.detail && (e.detail.type === "LostChild" || e.detail.type === "ChildFound")) setTimeout(() => location.reload(), 1500);
+        });
+    </script>
+}

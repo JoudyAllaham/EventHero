@@ -1,0 +1,90 @@
+@model ControlRoomViewModel
+@{
+    // Day 19: big-screen mode. Big numbers, the live map and the open reports. Updates by itself.
+    ViewData["Title"] = "Big screen";
+    var ev = Model.Event;
+    var b = Model.Board;
+    var open = Model.Reports.Where(r => r.IsOpen).Take(8).ToList();
+    var missing = Model.LostChildren.Count(c => !c.IsFound);
+    var free = Model.Teams.Count(t => t.IsActive && t.Status == TeamStatus.Available);
+}
+@section Head {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+@if (ev == null)
+{
+    <div class="eh-panel eh-empty"><strong>No event yet</strong></div>
+    return;
+}
+
+<div class="eh-bs-top">
+    <span class="eh-brand"><span class="eh-logo" aria-hidden="true"></span>EventHero</span>
+    <h1>@ev.EventName</h1>
+    <span class="eh-bs-live"><i aria-hidden="true"></i> Live</span>
+    <span class="eh-bs-clock" id="clock">--:--</span>
+    <a class="eh-btn eh-btn-sm eh-btn-ghost" asp-action="Index" asp-route-eventId="@ev.EventId">Exit</a>
+</div>
+
+<div class="eh-board eh-bs-board">
+    <div class="eh-board-cell"><span>New</span><b>@(b?.NewReports ?? 0)</b></div>
+    <div class="eh-board-cell"><span>Being handled</span><b>@(b?.InProgressReports ?? 0)</b></div>
+    <div class="eh-board-cell @(b?.OpenCriticalReports > 0 ? "eh-hot" : "")"><span>Critical open</span><b>@(b?.OpenCriticalReports ?? 0)</b></div>
+    <div class="eh-board-cell @(missing > 0 ? "eh-hot" : "")"><span>Lost children</span><b>@missing</b></div>
+    <div class="eh-board-cell"><span>Free groups</span><b>@free<small>/@Model.Teams.Count(t => t.IsActive)</small></b></div>
+    <div class="eh-board-cell"><span>Resolved</span><b>@(b?.ResolvedReports ?? 0)</b></div>
+</div>
+
+<div class="eh-bs-main">
+    <div class="eh-panel eh-bs-map">
+        <div id="board" class="eh-map" data-event="@ev.EventId"></div>
+    </div>
+    <div class="eh-bs-list">
+        @if (open.Count == 0)
+        {
+            <div class="eh-panel eh-empty"><strong>All quiet</strong><p>New reports appear here by themselves.</p></div>
+        }
+        @foreach (var row in open)
+        {
+            var r = row.Report;
+            <div class="eh-panel eh-bs-item eh-bs-@r.Priority">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <span class="eh-code">@r.ReferenceNumber</span>
+                    <span class="d-flex gap-1">
+                        <span class="eh-sign eh-sign-@r.Priority">@r.Priority</span>
+                        @if (row.Trust != null) { <span class="eh-trust-chip eh-trust-@row.Trust.Level">Trust @row.Trust.Level</span> }
+                    </span>
+                </div>
+                <p class="eh-bs-title">@r.Title</p>
+                <p class="eh-muted small mb-1">@r.CategoryName@(r.ZoneName != null ? " · " + r.ZoneName : "") · @r.CreatedAt.ToLocalTime().ToString("HH:mm")</p>
+                <partial name="_Timeline" model="new TimelineViewModel(r.Status, r.CreatedAt, row.Updates, true)" />
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.Reviews?.Count > 0)
+{
+    <p class="eh-bs-foot">Visitors rate the teams @Html.Stars(Model.Reviews.Average) <b>@Model.Reviews.Average.ToString("0.0")</b> (@Model.Reviews.Count reviews)</p>
+}
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="~/js/eh-map.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const el = document.getElementById("board");
+            if (el) EHMap.board(el, el.dataset.event, () => {}).catch(() => { el.innerHTML = "<p class='p-3'>The map is not available now.</p>"; });
+
+            const clock = document.getElementById("clock");
+            const tick = () => clock.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            tick(); setInterval(tick, 10000);
+
+            // It updates by itself: right away when something happens, and every 30 seconds anyway
+            let soon = null;
+            document.addEventListener("eh:notification", () => { clearTimeout(soon); soon = setTimeout(() => location.reload(), 2000); });
+            setInterval(() => location.reload(), 30000);
+        })();
+    </script>
+}

@@ -1,0 +1,16 @@
+﻿@* Day 19: if a form comes back with problems, ALL of them show here at the top, and the page jumps here
+   (site.js). Nothing looks "stuck" any more. *@
+@{
+    var errors = ViewData.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(e => e != "").Distinct().ToList();
+    var action = ViewData["FixListAction"] as string ?? "press the button again";
+    var title = ViewData["FixListTitle"] as string ?? "Not saved yet";
+}
+@if (errors.Count > 0)
+{
+    <div class="eh-alert eh-alert-bad eh-fix-list" id="fixList" role="alert" tabindex="-1">
+        <strong>@title. Fix @errors.Count thing@(errors.Count == 1 ? "" : "s"), then @action:</strong>
+        <ul class="mb-0">
+            @foreach (var e in errors) { <li>@e</li> }
+        </ul>
+    </div>
+}
