@@ -2,7 +2,7 @@
 
 AI-powered event safety and incident management platform. A visitor reports a problem in under a minute, the control room sees it live, the nearest free team is sent, and the visitor follows every step on a live timeline and map.
 
-**Stack:** ASP.NET Core 10 (Web API and MVC), SQL Server with EF Core, JWT and roles, SignalR, Leaflet, Google Gemini, Open-Meteo, and xUnit (144 tests).
+**Stack:** ASP.NET Core 10 (Web API and MVC), SQL Server with EF Core, JWT and roles, SignalR, Leaflet, Google Gemini, Open-Meteo, and xUnit (145 tests).
 
 ## Project structure
 
@@ -13,7 +13,7 @@ AI-powered event safety and incident management platform. A visitor reports a pr
 | `src/EventHero.Infrastructure` | EF Core, migrations, services, outside clients |
 | `src/EventHero.API` | REST API (86 endpoints), Swagger, SignalR hub |
 | `src/EventHero.Web` | MVC website for the four roles (English / Arabic) |
-| `tests/EventHero.Tests` | 144 automated tests |
+| `tests/EventHero.Tests` | 145 automated tests |
 | `postman/` | Postman collection |
 | `Submission/` | Technical report (Word + PDF), diagrams, SQL script, slides |
 

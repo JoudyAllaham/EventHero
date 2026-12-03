@@ -42,6 +42,16 @@ public class RulesTests : IDisposable
     }
 
     [Fact]
+    public async Task Sos_report_is_always_critical()
+    {
+        var sos = Report(3); // Cleaning would start as Medium
+        sos.IsSos = true;
+        var r = await new IncidentService(_t.Db).CreateAsync(TestDb.VisitorId, sos);
+        Assert.True(r.Succeeded, r.Error);
+        Assert.Equal(IncidentPriority.Critical, r.Value!.Priority);
+    }
+
+    [Fact]
     public async Task Report_outside_the_event_area_is_refused()
     {
         var r = await new IncidentService(_t.Db).CreateAsync(TestDb.VisitorId, Report(2, TestDb.Lat + 1));

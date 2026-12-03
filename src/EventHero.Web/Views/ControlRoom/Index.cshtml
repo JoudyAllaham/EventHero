@@ -1,4 +1,4 @@
-﻿@model ControlRoomViewModel
+@model ControlRoomViewModel
 @{
     ViewData["Title"] = "Control room";
     var ev = Model.Event;
@@ -121,6 +121,7 @@
                     <div class="eh-pass-top">
                         @Html.PassCode(r.ReferenceNumber)
                         <span class="d-flex gap-1">
+                            @if (r.Title.StartsWith("SOS:")) { <span class="eh-sign eh-sign-sos"><i class="ti ti-urgent" aria-hidden="true"></i> SOS</span> }
                             <span class="eh-sign eh-sign-@r.Priority">@r.Priority</span>
                             @if (isFalse) { <span class="eh-sign eh-sign-false"><i class="ti ti-alert-triangle" aria-hidden="true"></i> False report</span> }
                             else { <span class="eh-sign eh-sign-@r.Status">@Html.StatusText(r.Status)</span> }

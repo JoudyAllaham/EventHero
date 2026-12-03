@@ -31,6 +31,9 @@ public class CreateIncidentRequest
 
     [Phone, StringLength(20)]
     public string? ContactPhone { get; set; }
+
+    // SOS button: the visitor held the button for 3 seconds and could not type. Always Critical.
+    public bool IsSos { get; set; }
 }
 
 // The visitor can edit the report only while it is still "New"

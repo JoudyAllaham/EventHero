@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http.Headers;
 using EventHero.Application.Assignments;
 using EventHero.Application.Categories;
@@ -154,6 +154,36 @@ public class VisitorController : AppController
         // The next page opens with the full-screen "Report sent" screen
         TempData["JustSent"] = "report";
         return RedirectToAction(nameof(Details), new { id = report.IncidentId });
+    }
+
+    // ---------- SOS: hold the button 3 seconds, no typing ----------
+    // A Critical Security report at the visitor's spot (or the event's center when the spot is unknown).
+    // It reaches the control room like any report, with a pop-up, and then the team.
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Sos(int eventId, double latitude, double longitude, bool exactSpot)
+    {
+        var cats = await Api.GetAsync<List<CategoryDto>>("api/categories");
+        if (cats.NeedsLogin) return await ReloginAsync();
+        var security = cats.Data?.FirstOrDefault(c => c.CategoryName == "Security")
+                    ?? cats.Data?.FirstOrDefault(c => c.CategoryName == "Other");
+        if (security == null) { Flash("SOS could not be sent. Please use the report form.", false); return RedirectToAction(nameof(Report)); }
+
+        var created = await Api.PostAsync<IncidentDto>("api/incidents", new CreateIncidentRequest
+        {
+            EventId = eventId,
+            CategoryId = security.CategoryId,
+            Title = "SOS: urgent help needed",
+            Description = "Sent with the SOS button. The visitor needs help now and could not type. Go to the spot and use the chat.",
+            Latitude = latitude,
+            Longitude = longitude,
+            LocationDetails = exactSpot ? "Visitor's exact spot (SOS)" : "Exact spot unknown: shown at the event's center (SOS)",
+            IsSos = true
+        });
+        if (created.NeedsLogin) return await ReloginAsync();
+        if (!created.Ok) { Flash("SOS not sent: " + (created.Error ?? "try again."), false); return RedirectToAction(nameof(Report), new { }); }
+
+        TempData["JustSent"] = "sos";
+        return RedirectToAction(nameof(Details), new { id = created.Data!.IncidentId });
     }
 
     // ---------- Lost child ----------

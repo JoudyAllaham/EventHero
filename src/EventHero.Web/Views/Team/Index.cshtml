@@ -1,4 +1,4 @@
-﻿@model TeamTasksViewModel
+@model TeamTasksViewModel
 @using System.Globalization
 @{
     ViewData["Title"] = "My tasks";
@@ -39,7 +39,10 @@
             <div class="eh-pass-body">
                 <div class="eh-pass-top">
                     @Html.PassCode(t.ReferenceNumber)
-                    <span class="eh-sign eh-sign-New"><i class="ti ti-eye" aria-hidden="true"></i> Check only</span>
+                    <span class="d-flex gap-1">
+                        @if (t.Title.StartsWith("SOS:")) { <span class="eh-sign eh-sign-sos"><i class="ti ti-urgent" aria-hidden="true"></i> SOS</span> }
+                        <span class="eh-sign eh-sign-New"><i class="ti ti-eye" aria-hidden="true"></i> Check only</span>
+                    </span>
                 </div>
                 <p class="eh-guide-head mb-1">Go and look: is it real?</p>
                 <p class="small mb-2">You are the closest group. You don't need to fix it: look, then press one button. The right team does the work.</p>
@@ -99,6 +102,7 @@
             <div class="eh-pass-top">
                 @Html.PassCode(t.ReferenceNumber)
                 <span class="d-flex gap-1">
+                    @if (t.Title.StartsWith("SOS:")) { <span class="eh-sign eh-sign-sos"><i class="ti ti-urgent" aria-hidden="true"></i> SOS</span> }
                     <span class="eh-sign eh-sign-@t.Priority">@t.Priority</span>
                     <span class="eh-sign eh-sign-@t.Status">@Html.StepText(t.Status)</span>
                 </span>

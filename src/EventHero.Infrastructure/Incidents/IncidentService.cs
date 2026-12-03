@@ -41,7 +41,7 @@ public class IncidentService : IIncidentService
             Longitude = request.Longitude!.Value,
             LocationDetails = request.LocationDetails?.Trim(),
             ContactPhone = request.ContactPhone?.Trim(),
-            Priority = await StartPriorityAsync(request.CategoryId),
+            Priority = request.IsSos ? IncidentPriority.Critical : await StartPriorityAsync(request.CategoryId),
             Status = IncidentStatus.New,
             ReporterId = reporterId,
             CreatedAt = now

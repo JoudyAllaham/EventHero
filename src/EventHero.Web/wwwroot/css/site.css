@@ -1305,3 +1305,31 @@ html[dir="rtl"] .ti-arrow-right, html[dir="rtl"] .ti-send:not(.eh-tl-plane) { tr
 @media (prefers-reduced-motion: reduce) { .eh-false-card, .eh-false-icon { animation: none; } }
 .eh-sign-false { background: var(--lime); color: var(--ink); }
 .eh-false-line { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(215,242,4,.12); border-inline-start: 4px solid var(--lime); font-weight: 600; }
+
+/* SOS: one big purple button, hold 3 seconds */
+.eh-sos { margin: 0 0 18px; text-align: center; }
+.eh-sos-btn { position: relative; overflow: hidden; width: 100%; min-height: 92px; display: flex; align-items: center; justify-content: center; gap: 14px;
+  border: 0; border-radius: 26px; background: var(--purple); color: var(--white); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 0 0 4px rgba(133,138,227,.45), 0 10px 30px rgba(97,61,193,.45); animation: eh-sos-pulse 2s ease-in-out infinite; }
+.eh-sos-btn .ti { font-size: 2.6rem; position: relative; z-index: 1; }
+.eh-sos-text { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.eh-sos-text b { font-family: var(--font-display, inherit); font-size: 2.4rem; letter-spacing: .08em; }
+.eh-sos-text small { font-size: .95rem; font-weight: 600; color: var(--lime); }
+.eh-sos-fill { position: absolute; inset: 0; width: 0; background: var(--lime); opacity: .35; }
+.eh-sos-btn.holding .eh-sos-fill { width: 100%; transition: width 3s linear; }
+.eh-sos-btn.holding { animation: none; transform: scale(.98); }
+.eh-sos-btn.sending .eh-sos-fill { width: 100%; opacity: .5; }
+.eh-sos-btn:focus-visible { outline: 4px solid var(--lime); outline-offset: 3px; }
+.eh-sos-help { margin: 8px 0 0; font-size: .9rem; opacity: .85; }
+@keyframes eh-sos-pulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(133,138,227,.45), 0 10px 30px rgba(97,61,193,.45); } 50% { box-shadow: 0 0 0 12px rgba(133,138,227,0), 0 10px 40px rgba(97,61,193,.7); } }
+@media (prefers-reduced-motion: reduce) { .eh-sos-btn { animation: none; } .eh-sos-btn.holding .eh-sos-fill { transition: none; } }
+
+/* Speak instead of typing */
+.eh-voice-row { display: flex; gap: 8px; align-items: stretch; }
+.eh-voice-row textarea { flex: 1; }
+.eh-voice-btn { flex: 0 0 56px; border: 0; border-radius: 16px; background: var(--purple); color: var(--white); font-size: 1.5rem; cursor: pointer; }
+.eh-voice-btn.on { background: var(--lime); color: var(--ink); animation: eh-sos-pulse 1.2s ease-in-out infinite; }
+.eh-voice-btn:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+
+/* SOS reports stand out for the control room and the team */
+.eh-sign-sos { background: var(--purple); color: var(--white); animation: eh-sos-pulse 1.6s ease-in-out infinite; }

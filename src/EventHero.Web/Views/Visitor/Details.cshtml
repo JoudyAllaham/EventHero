@@ -1,4 +1,4 @@
-﻿@model ReportDetailsViewModel
+@model ReportDetailsViewModel
 @{
     var r = Model.Report;
     ViewData["Title"] = r.ReferenceNumber;
@@ -6,6 +6,7 @@
     var sentKind = TempData["JustSent"]?.ToString(); // "report" or "child" right after sending
     var justSent = sentKind != null;
     var isChild = sentKind == "child";
+    var isSos = sentKind == "sos";
     var after = Model.Photos.Where(p => p.ImageType == ImageType.After).ToList();
 }
 @section Head {
@@ -17,13 +18,17 @@
 {
     <div class="eh-sent" id="eh-sent" role="alertdialog" aria-modal="true" aria-labelledby="eh-sent-title">
         <div class="eh-sent-check"><i class="ti ti-check" aria-hidden="true"></i></div>
-        <h1 id="eh-sent-title">@(isChild ? "Alert sent" : "Report sent")</h1>
+        <h1 id="eh-sent-title">@(isChild ? "Alert sent" : isSos ? "SOS sent" : "Report sent")</h1>
         <span class="eh-code">@r.ReferenceNumber</span>
         <div class="eh-sent-next">
             <small>What happens next</small>
             @if (isChild)
             {
                 <text>Every team at the event got the photo and is looking now. Stay where you are if you can. You get a pop-up the moment your child is found.</text>
+            }
+            else if (isSos)
+            {
+                <text>The control room got your SOS as Critical, right now. Stay where you are if you can, and write in the chat when you can.</text>
             }
             else
             {
