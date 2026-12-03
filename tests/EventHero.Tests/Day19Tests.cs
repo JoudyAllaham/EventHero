@@ -38,6 +38,7 @@ public class Day19Tests : IDisposable
         Assert.True(r.Succeeded, r.Error);
         Assert.Equal(IncidentStatus.Rejected, i.Status);
         Assert.Equal(1, _t.Db.Users.Find(TestDb.VisitorId)!.StrikeCount);
+        Assert.False(_t.Db.Users.Find(TestDb.VisitorId)!.IsActive); // a false report blocks the account at once
         Assert.Equal(TeamStatus.Available, _t.Db.FieldTeams.Find(1)!.Status);
     }
 
@@ -64,12 +65,14 @@ public class Day19Tests : IDisposable
     }
 
     [Fact]
-    public async Task Check_task_cant_use_the_normal_steps()
+    public async Task Check_task_walks_to_the_spot_but_cant_be_resolved()
     {
         var check = await SendCheckAsync(_t.Add());
-        var r = await new AssignmentService(_t.Db).UpdateStatusAsync(_medic, check.AssignmentId,
-            new UpdateAssignmentStatusRequest { Status = AssignmentStatus.Accepted });
-        Assert.False(r.Succeeded);
+        var svc = new AssignmentService(_t.Db);
+        foreach (var s in new[] { AssignmentStatus.Accepted, AssignmentStatus.OnTheWay, AssignmentStatus.Arrived })
+            Assert.True((await svc.UpdateStatusAsync(_medic, check.AssignmentId, new UpdateAssignmentStatusRequest { Status = s })).Succeeded);
+        var r = await svc.UpdateStatusAsync(_medic, check.AssignmentId, new UpdateAssignmentStatusRequest { Status = AssignmentStatus.Resolved });
+        Assert.False(r.Succeeded); // at the spot it answers Real or Fake instead
     }
 
     [Fact]

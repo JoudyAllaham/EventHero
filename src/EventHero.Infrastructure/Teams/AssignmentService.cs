@@ -155,12 +155,12 @@ public class AssignmentService : IAssignmentService
         if (!await _db.TeamMembers.AnyAsync(m => m.TeamId == assignment.TeamId && m.UserId == caller.UserId))
             return ServiceResult<AssignmentDto>.Forbidden("Only a member of this team can update this task.");
 
-        if (assignment.Kind == AssignmentKind.Check)
-            return ServiceResult<AssignmentDto>.Fail("This is a check: answer Real or Fake.");
-
         // Rule: one step forward at a time: Assigned -> Accepted -> OnTheWay -> Arrived -> Resolved
         var from = assignment.Status;
         var to = request.Status!.Value;
+        // A check also goes Accepted -> On the way -> Arrived, then the group answers Real or Fake at the spot
+        if (assignment.Kind == AssignmentKind.Check && to == AssignmentStatus.Resolved)
+            return ServiceResult<AssignmentDto>.Fail("This is a check: you are there, so answer Real or Fake.");
         if (from is AssignmentStatus.Resolved or AssignmentStatus.Cancelled)
             return ServiceResult<AssignmentDto>.Fail($"This task is {from}, so it can't change.");
         if (to == AssignmentStatus.Cancelled || !Enum.IsDefined(to))
@@ -176,7 +176,7 @@ public class AssignmentService : IAssignmentService
 
         // The report moves too: Accepted -> InProgress, Resolved -> Resolved
         var incident = assignment.Incident!;
-        if (to == AssignmentStatus.Accepted && incident.Status == IncidentStatus.Assigned)
+        if (to == AssignmentStatus.Accepted && assignment.Kind != AssignmentKind.Check && incident.Status == IncidentStatus.Assigned)
         {
             incident.Status = IncidentStatus.InProgress;
             incident.UpdatedAt = now;
@@ -210,7 +210,9 @@ public class AssignmentService : IAssignmentService
         if (check == null) return ServiceResult<AssignmentDto>.NotFound("Task not found.");
         if (!await _db.TeamMembers.AnyAsync(m => m.TeamId == check.TeamId && m.UserId == caller.UserId))
             return ServiceResult<AssignmentDto>.Forbidden("Only a member of this group can answer.");
-        if (check.Kind != AssignmentKind.Check) return ServiceResult<AssignmentDto>.Fail("This task is not a check.");
+        // A fix team can also say "nothing here" once it arrived; a real answer on a fix task just means: go on and fix it
+        if (check.Kind != AssignmentKind.Check && (request.IsReal == true || check.Status != AssignmentStatus.Arrived))
+            return ServiceResult<AssignmentDto>.Fail("This task is not a check. Press \"Arrived\" first, then you can mark it fake.");
         if (check.Status is AssignmentStatus.Resolved or AssignmentStatus.Cancelled)
             return ServiceResult<AssignmentDto>.Fail("This check is already answered.");
 
@@ -254,11 +256,12 @@ public class AssignmentService : IAssignmentService
             var user = await _db.Users.FindAsync(incident.ReporterId);
             if (user != null)
             {
+                // A group stood at the spot and found nothing: a false report, so the account is blocked at once
                 user.StrikeCount++;
-                if (user.StrikeCount >= Incidents.IncidentService.StrikesToBlock) user.IsActive = false;
+                user.IsActive = false;
             }
             AddUpdate(incident.IncidentId, caller.UserId, old.ToString(), IncidentStatus.Rejected.ToString(),
-                $"{check.Team!.TeamName} checked: nothing found" + (note != null ? $" ({note})" : ""));
+                $"False report: {check.Team!.TeamName} went to the spot and found nothing" + (note != null ? $" ({note})" : "") + ". The account that sent it is blocked.");
         }
 
         AddLog(caller.UserId, "CheckAnswered", check.AssignmentId, isReal ? "Real" : "Fake");

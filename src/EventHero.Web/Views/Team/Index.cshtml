@@ -24,8 +24,12 @@
     </div>
 }
 
-@foreach (var row in Model.Open)
+@* Each group sees its own tasks under its own name, so every member knows at once: "this one is mine" *@
+@foreach (var g in Model.Open.GroupBy(r => r.Task.TeamName))
 {
+    <h2 class="eh-group-head"><i class="ti ti-users-group" aria-hidden="true"></i> @g.Key <span>@g.Count() task@(g.Count() == 1 ? "" : "s") for your group: move now</span></h2>
+    foreach (var row in g)
+    {
     var t = row.Task;
     @* Day 19: a CHECK task: only go and look, then answer Real or Fake *@
     if (t.Kind == AssignmentKind.Check)
@@ -52,15 +56,38 @@
                 <a class="eh-btn eh-btn-ghost eh-btn-sm mt-2" target="_blank" rel="noopener"
                    href="https://www.google.com/maps/dir/?api=1&destination=@Inv(t.Latitude),@Inv(t.Longitude)">Directions</a>
 
+                <partial name="_Chat" model="new ChatViewModel(t.IncidentId, true, true)" />
+                @if (t.Status < AssignmentStatus.Arrived)
+                {
+                    var checkNext = (AssignmentStatus)((int)t.Status + 1);
+                    <p class="eh-next-line"><i class="ti ti-arrow-right" aria-hidden="true"></i> Next: press <b>@Html.StepText(checkNext)</b>. When you are at the spot you answer Real or Fake.</p>
+                    <form asp-action="Step" method="post" class="mt-2">
+                        <input type="hidden" name="id" value="@t.AssignmentId" />
+                        <div class="eh-step-grid">
+                            @foreach (var s in new[] { AssignmentStatus.Accepted, AssignmentStatus.OnTheWay, AssignmentStatus.Arrived })
+                            {
+                                var done = t.Status >= s;
+                                var next = s == checkNext;
+                                <button type="submit" name="status" value="@s" class="eh-step @(done ? "done" : "") @(next ? "next" : "")" disabled="@(!next)">
+                                    @if (done) { <i class="ti ti-check" aria-hidden="true"></i> }@Html.StepText(s)
+                                </button>
+                            }
+                        </div>
+                    </form>
+                }
+                else
+                {
+                <p class="eh-next-line"><i class="ti ti-arrow-right" aria-hidden="true"></i> You are there. Is it real?</p>
                 <form asp-action="Check" method="post" class="mt-2">
                     <input type="hidden" name="id" value="@t.AssignmentId" />
                     <label class="form-label small mb-1" for="note-@t.AssignmentId">What did you see? (optional)</label>
                     <input id="note-@t.AssignmentId" name="note" class="form-control" maxlength="500" placeholder="Small fire in the bin, people moved away" />
                     <div class="eh-check-grid">
                         <button type="submit" name="real" value="true" class="eh-step next"><i class="ti ti-circle-check" aria-hidden="true"></i> Yes, it's real</button>
-                        <button type="submit" name="real" value="false" class="eh-step" onclick="return confirm('Nothing there? The report closes and the sender gets a strike.')"><i class="ti ti-ban" aria-hidden="true"></i> No, nothing there</button>
+                        <button type="submit" name="real" value="false" class="eh-step" onclick="return confirm('Nothing there? The report closes as a false report and the sender's account is blocked.')"><i class="ti ti-ban" aria-hidden="true"></i> No, it's fake</button>
                     </div>
                 </form>
+                }
             </div>
         </section>
         continue;
@@ -118,6 +145,15 @@
                 </div>
             </form>
 
+            @if (t.Status == AssignmentStatus.Arrived)
+            {
+                @* At the spot and nothing is there: a false report *@
+                <form asp-action="Check" method="post" class="mt-2">
+                    <input type="hidden" name="id" value="@t.AssignmentId" />
+                    <input type="hidden" name="real" value="false" />
+                    <button type="submit" class="eh-btn eh-btn-ghost eh-btn-sm" onclick="return confirm('Nothing there? The report closes as a false report and the sender's account is blocked.')"><i class="ti ti-ban" aria-hidden="true"></i> Nothing here: it's fake</button>
+                </form>
+            }
             <form asp-action="Photo" method="post" enctype="multipart/form-data" class="mt-3">
                 <input type="hidden" name="assignmentId" value="@t.AssignmentId" />
                 <input type="hidden" name="incidentId" value="@t.IncidentId" />
@@ -128,6 +164,7 @@
             </form>
         </div>
     </section>
+    }
 }
 
 @if (Model.Finished.Count > 0)

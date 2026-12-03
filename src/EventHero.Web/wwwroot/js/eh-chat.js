@@ -2,7 +2,7 @@
 // Reads and sends through the API with the login token; new messages arrive live over SignalR ("chat").
 (() => {
     const boxes = [...document.querySelectorAll(".eh-chat[data-incident]")];
-    if (boxes.length === 0 || !window.EH) return;
+    if (boxes.length === 0 || typeof EH === "undefined") return;
     const T = window.ehT || (s => s);
 
     function time(d) { return new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }

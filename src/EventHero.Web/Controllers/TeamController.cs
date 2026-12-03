@@ -67,7 +67,7 @@ public class TeamController : AppController
         if (r.NeedsLogin) return await ReloginAsync();
         Flash(r.Ok
             ? (real ? "Thanks! You confirmed it is real. The control room now sends the right team. You are free again."
-                    : "Thanks! The report was closed as fake. You are free again.")
+                    : "Done. It is closed as a false report and the sender's account is blocked. You are free again.")
             : r.Error ?? "That did not work.", r.Ok);
         return RedirectToAction(nameof(Index));
     }

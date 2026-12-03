@@ -1281,3 +1281,27 @@ html[dir="rtl"] .ti-arrow-right, html[dir="rtl"] .ti-send:not(.eh-tl-plane) { tr
   -webkit-box-shadow: 0 0 0 1000px var(--white) inset !important;
   -webkit-text-fill-color: var(--ink) !important;
 }
+
+/* Rating pops up big on the report page once it is solved */
+.eh-rate-pop { position: fixed; inset: 0; z-index: 1080; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px; border: 0; display: flex; align-items: center; justify-content: center; background: rgba(13,13,13,.78); backdrop-filter: blur(6px); }
+.eh-rate-card { width: min(460px, 100%); background: var(--ink); color: var(--white); border: 2px solid var(--purple); border-radius: 22px; padding: 26px 22px; text-align: center; box-shadow: 0 0 0 6px rgba(133,138,227,.25); }
+.eh-rate-card h2 { margin: 12px 0 6px; }
+.eh-rate-card .eh-star-pick label { font-size: 2.6rem; }
+.eh-rate-card .form-label { display: block; text-align: start; }
+
+/* Team tasks grouped under each group's name */
+.eh-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 22px 0 10px; padding: 10px 14px; border-radius: 14px; background: var(--purple); color: var(--white); font-size: 1.15rem; }
+.eh-group-head span { font-family: var(--font-body); font-size: .85rem; font-weight: 600; color: var(--lime); text-transform: none; letter-spacing: 0; }
+
+/* False report: a big glowing warning over the visitor's page */
+.eh-false-card { width: min(480px, 100%); background: var(--lime); color: var(--ink); border-radius: 26px; padding: 30px 24px; text-align: center; animation: eh-false-glow 1.6s ease-in-out infinite; }
+.eh-false-icon { font-size: 5.5rem; line-height: 1; display: inline-block; animation: eh-false-beat 1.6s ease-in-out infinite; }
+.eh-false-card h2 { font-size: 2.4rem; margin: 6px 0 10px; color: var(--ink); }
+.eh-false-card p { font-weight: 600; margin-bottom: 8px; }
+.eh-false-note { display: inline-block; background: var(--ink); color: var(--lime); padding: 6px 14px; border-radius: 999px; }
+.eh-false-card .eh-btn { margin-top: 12px; }
+@keyframes eh-false-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(215,242,4,.75), 0 0 40px rgba(215,242,4,.45); } 50% { box-shadow: 0 0 0 16px rgba(215,242,4,0), 0 0 90px rgba(215,242,4,.8); } }
+@keyframes eh-false-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .eh-false-card, .eh-false-icon { animation: none; } }
+.eh-sign-false { background: var(--lime); color: var(--ink); }
+.eh-false-line { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(215,242,4,.12); border-inline-start: 4px solid var(--lime); font-weight: 600; }

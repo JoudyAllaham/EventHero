@@ -103,9 +103,18 @@
         {
             <div class="eh-panel eh-empty"><strong>All quiet</strong><p>New reports appear here and pop up live.</p></div>
         }
+        @{ var doneHeadShown = false; }
         @foreach (var row in Model.Reports)
         {
             var r = row.Report;
+            @* Finished reports come last, under their own title, so a fake or solved one is easy to find *@
+            if (!doneHeadShown && r.Status is IncidentStatus.Resolved or IncidentStatus.Closed or IncidentStatus.Rejected)
+            {
+                doneHeadShown = true;
+                <h2 class="eh-group-head"><i class="ti ti-archive" aria-hidden="true"></i> Done <span>Solved, closed and fake reports</span></h2>
+            }
+            var falseNote = r.Status == IncidentStatus.Rejected ? row.Updates.LastOrDefault()?.Note : null;
+            var isFalse = falseNote?.StartsWith("False report") == true;
             <div class="eh-pass" id="report-@r.IncidentId">
                 <div class="eh-pass-band eh-band-@r.Priority"></div>
                 <div class="eh-pass-body">
@@ -113,7 +122,8 @@
                         @Html.PassCode(r.ReferenceNumber)
                         <span class="d-flex gap-1">
                             <span class="eh-sign eh-sign-@r.Priority">@r.Priority</span>
-                            <span class="eh-sign eh-sign-@r.Status">@Html.StatusText(r.Status)</span>
+                            @if (isFalse) { <span class="eh-sign eh-sign-false"><i class="ti ti-alert-triangle" aria-hidden="true"></i> False report</span> }
+                            else { <span class="eh-sign eh-sign-@r.Status">@Html.StatusText(r.Status)</span> }
                         </span>
                     </div>
                     <p class="eh-pass-title">@r.Title</p>
@@ -123,6 +133,11 @@
                         <span>@r.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
                         <span>@r.ReporterName</span>
                     </div>
+                    @if (isFalse)
+                    {
+                        @* Who checked it, what they saw, and that the sender is blocked *@
+                        <p class="eh-false-line"><i class="ti ti-alert-triangle" aria-hidden="true"></i> @falseNote</p>
+                    }
                     @* Day 19: the same timeline the visitor sees, small *@
                     @if (r.Status != IncidentStatus.Rejected)
                     {

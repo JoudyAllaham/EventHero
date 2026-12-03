@@ -61,7 +61,8 @@
     <div class="eh-panel-title">Your report's journey <span class="eh-live-dot" title="Updates by itself"><span class="visually-hidden">Live</span></span></div>
     @if (rejected)
     {
-        <p class="mb-0"><span class="eh-sign eh-sign-Rejected">Not accepted</span></p>
+        var isFalse = Model.Updates.LastOrDefault()?.Note?.StartsWith("False report") == true;
+        <p class="mb-0"><span class="eh-sign eh-sign-Rejected">@(isFalse ? "False report" : "Not accepted")</span></p>
         <p class="mt-2 mb-0 eh-muted">@(Model.Updates.LastOrDefault()?.Note ?? "The control room did not accept this report.")</p>
     }
     else
@@ -70,36 +71,57 @@
     }
 </div>
 
-@* Day 19: once it is solved, the visitor rates the team (1-5 stars + a short review) *@
+@* Day 19: once it is solved, the visitor rates the team (1-5 stars + a short review).
+   This part refreshes live: the moment the team marks it solved, a big rating card opens on the screen. *@
+<div id="rate-live" data-live-incident="@r.IncidentId">
+@if (rejected && Model.Updates.LastOrDefault()?.Note?.StartsWith("False report") == true)
+{
+    @* A team stood at the spot and found nothing: a big warning over the page *@
+    <dialog open class="eh-rate-pop eh-false-pop" aria-labelledby="false-title">
+        <div class="eh-false-card">
+            <i class="ti ti-alert-triangle eh-false-icon" aria-hidden="true"></i>
+            <h2 id="false-title">False report</h2>
+            <p>A team went to the spot and found nothing. Sending a false report takes teams away from real emergencies.</p>
+            <p class="eh-false-note">Your account is now blocked.</p>
+            <form method="dialog"><button class="eh-btn eh-btn-ink">I understand</button></form>
+        </div>
+    </dialog>
+}
 @if (r.Status is IncidentStatus.Resolved or IncidentStatus.Closed)
 {
-    <div class="eh-panel eh-rate" id="rate">
-        @if (Model.Review is { } rv)
-        {
+    @if (Model.Review is { } rv)
+    {
+        <div class="eh-panel eh-rate" id="rate">
             <div class="eh-panel-title">Your review</div>
             <p class="mb-1">@Html.Stars(rv.Stars) for <b>@rv.TeamName</b></p>
             @if (rv.Comment != null) { <p class="mb-2">"@rv.Comment"</p> }
             <a asp-action="Reviews" asp-route-eventId="@r.EventId">See what others said about @r.EventName</a>
-        }
-        else
-        {
-            <div class="eh-panel-title">How did the team do?</div>
-            <p class="eh-muted mb-2">Your stars help the control room and the next visitors. It takes 5 seconds.</p>
-            <form asp-action="Rate" asp-route-id="@r.IncidentId" method="post">
-                <fieldset class="eh-star-pick">
-                    <legend class="visually-hidden">Stars, 1 to 5</legend>
-                    @for (var i = 5; i >= 1; i--)
-                    {
-                        <input type="radio" name="stars" id="star-@i" value="@i" /><label for="star-@i" title="@i star@(i == 1 ? "" : "s")"><i class="ti ti-star-filled" aria-hidden="true"></i><span class="visually-hidden">@i star@(i == 1 ? "" : "s")</span></label>
-                    }
-                </fieldset>
-                <label class="form-label small mt-2" for="comment">What did the team do? (optional)</label>
-                <textarea class="form-control" id="comment" name="comment" maxlength="500" rows="2" placeholder="They came in 3 minutes and were very kind"></textarea>
-                <button class="eh-btn mt-2">Send my review</button>
-            </form>
-        }
-    </div>
+        </div>
+    }
+    else
+    {
+        <dialog open class="eh-rate-pop" aria-labelledby="rate-title">
+            <div class="eh-rate-card">
+                <span class="eh-sign eh-sign-Resolved">Solved</span>
+                <h2 id="rate-title">How did the team do?</h2>
+                <p class="eh-muted mb-2">Your problem is solved. Rate the team and tell the control room what you think. It takes 5 seconds.</p>
+                <form asp-action="Rate" asp-route-id="@r.IncidentId" method="post">
+                    <fieldset class="eh-star-pick">
+                        <legend class="visually-hidden">Stars, 1 to 5</legend>
+                        @for (var i = 5; i >= 1; i--)
+                        {
+                            <input type="radio" name="stars" id="star-@i" value="@i" required /><label for="star-@i" title="@i star@(i == 1 ? "" : "s")"><i class="ti ti-star-filled" aria-hidden="true"></i><span class="visually-hidden">@i star@(i == 1 ? "" : "s")</span></label>
+                        }
+                    </fieldset>
+                    <label class="form-label small mt-2" for="comment">Your notes (optional)</label>
+                    <textarea class="form-control" id="comment" name="comment" maxlength="500" rows="3" placeholder="They came in 3 minutes and were very kind"></textarea>
+                    <button class="eh-btn mt-3 w-100">Send my review</button>
+                </form>
+            </div>
+        </dialog>
+    }
 }
+</div>
 
 <div class="row g-3">
     <div class="col-12 col-lg-6">
@@ -158,7 +180,7 @@
 
         // Day 19: "the team is coming": ask every 10 seconds where the team is, and move its dot
         const coming = document.getElementById("coming");
-        if (coming && window.EH) {
+        if (coming && typeof EH !== "undefined") {
             let dot = null;
             const T = window.ehT || (x => x);
             async function where() {

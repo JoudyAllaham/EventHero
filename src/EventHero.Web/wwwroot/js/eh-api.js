@@ -60,6 +60,7 @@ const EH = (() => {
     return {
         base,
         token,
+        call, // Day 19: the chat, the team tracking and the visitor map call it directly
         get: (p) => call("GET", p),
         post: (p, b) => call("POST", p, b),
         patch: (p, b) => call("PATCH", p, b),

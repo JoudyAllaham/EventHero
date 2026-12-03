@@ -42,7 +42,9 @@ public class AuthService : IAuthService
         if (user == null || !await _users.CheckPasswordAsync(user, request.Password))
             return AuthResult.Fail("Wrong email or password.");
         if (!user.IsActive)
-            return AuthResult.Fail("This account is deactivated.");
+            return AuthResult.Fail(user.StrikeCount > 0
+                ? "This account is blocked because it sent a false report. A team checked the spot and found nothing."
+                : "This account is deactivated.");
 
         return AuthResult.Ok(await IssueTokensAsync(user));
     }
