@@ -1,0 +1,61 @@
+EventHero - Deploy on IIS
+=========================
+
+WHAT IS IN THIS FOLDER
+  API\               the published API (EventHero.API)
+  Web\               the published website (EventHero.Web)
+  EventHeroDB.sql    the database script
+  setup-iis.ps1      first time on a PC: does the whole deployment
+  update.ps1         after a code change: publishes the new version (the data stays)
+  Keep this folder private: API\appsettings.Development.json holds the JWT key and the demo passwords.
+
+
+A) ON THE UNIVERSITY PC (first time)
+------------------------------------
+The PC needs:
+  - IIS turned on (search "Turn Windows features on or off" > tick Internet Information Services)
+  - .NET 10 Hosting Bundle
+  - SQL Server Express (with sqlcmd)
+  - an Administrator account and Internet (maps, icons, AI)
+
+1. Copy this whole EventHero-Deploy folder to the Desktop.
+2. Right-click PowerShell > Run as administrator.
+3. Type this, then a space (don't press Enter yet):
+       powershell -ExecutionPolicy Bypass -File
+4. Drag setup-iis.ps1 into the window, then press Enter.
+5. Wait for "Done." in green. The website opens by itself:
+       Website: https://localhost:9443
+       Swagger: https://localhost:8443/swagger
+
+What the script does:
+  0/5 gives your Windows user admin rights on SQL Express if it has none
+  1/5 creates the database EventHeroDB on .\SQLEXPRESS from EventHeroDB.sql
+  2/5 finds or makes a "localhost" HTTPS certificate and trusts it
+  3/5 creates two IIS sites, each with its own application pool (No Managed Code):
+      EventHeroAPI on port 8443 and EventHeroWeb on port 9443
+  4/5 lets the API's application pool use the database (db_owner)
+  5/5 starts both sites and checks that the API answers
+
+If something is red: read the line above it. Most often a tool is missing (IIS, Hosting Bundle, SQL Express).
+
+
+B) AFTER A CODE CHANGE (on your own PC)
+---------------------------------------
+Run update.ps1 the same way (as Administrator). It stops the sites, publishes the new code
+from ..\EventHero, puts back the IIS settings and starts the sites. The data stays.
+
+
+C) TO DEPLOY ANOTHER ASP.NET CORE PROJECT THE SAME WAY
+------------------------------------------------------
+The same steps work for any ASP.NET Core project with an API, a website and SQL Server:
+1. In Visual Studio: right-click each project > Publish > Folder.
+   Publish into one folder, for example MyProject-Deploy\API and MyProject-Deploy\Web.
+2. Export the database as a SQL script (EF Core: Script-Migration -Idempotent) and put it in that folder.
+3. Copy setup-iis.ps1 and update.ps1 next to them and change the names inside:
+   - EventHeroDB          -> the database name
+   - EventHeroDB.sql      -> the SQL file name
+   - EventHeroAPI / EventHeroWeb -> the site names
+   - the ports 8443 / 9443 and the setting names in Set-SiteSettings
+     (connection string name, the website's API address, CORS)
+4. Fill the project's appsettings (keys, passwords) in the published folder. Never put them on GitHub.
+5. Run setup-iis.ps1 as Administrator.
