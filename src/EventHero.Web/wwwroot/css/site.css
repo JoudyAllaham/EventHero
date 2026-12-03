@@ -1266,3 +1266,18 @@ html[dir="rtl"] .ti-arrow-right, html[dir="rtl"] .ti-send:not(.eh-tl-plane) { tr
 .eh-sat-quotes footer { color: rgba(13, 13, 13, .62); }
 .eh-chat-fold > summary { border-color: currentColor; }
 .eh-chat-fold[open] > summary { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+/* Fix: typing boxes stay white with black text (also while typing, with an error, or filled by the browser) */
+.form-control, .form-select,
+.form-control:focus, .form-select:focus,
+.form-control.input-validation-error, .form-control:invalid {
+  background-color: var(--white) !important;
+  color: var(--ink) !important;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--purple);
+}
+.form-control:focus, .form-select:focus { border-color: var(--purple) !important; box-shadow: 0 0 0 4px rgba(215, 242, 4, .55) !important; }
+.form-control::placeholder { color: rgba(13, 13, 13, .5) !important; -webkit-text-fill-color: rgba(13, 13, 13, .5); }
+.form-control:-webkit-autofill, .form-control:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--white) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+}
