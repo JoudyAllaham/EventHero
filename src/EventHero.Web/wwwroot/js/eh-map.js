@@ -96,18 +96,26 @@ const EHMap = (() => {
         const map = base(el, data.centerLatitude, data.centerLongitude, 16, true);
         L.circle([data.centerLatitude, data.centerLongitude], { radius: data.radiusMeters, color: "#613DC1", weight: 2, fill: false, dashArray: "6 6" }).addTo(map);
 
-        data.pins.filter(p => !["Resolved", "Closed", "Rejected"].includes(p.status)).forEach(p => {
-            dot(p.latitude, p.longitude, color(p.categoryName), p.priority === "Critical")
-                .bindPopup(`<strong>${ehEscape(p.title)}</strong><br><span style="font-family:var(--font-code)">${ehEscape(p.referenceNumber)}</span><br>${ehEscape(p.categoryName)} &middot; <b>${ehEscape(p.priority)}</b> &middot; ${ehEscape(p.status)}`)
-                .on("click", () => onPin && onPin(p.incidentId))
-                .addTo(map);
+        // Open reports glow with a short label; they go back to a normal dot once solved.
+        const pins = L.layerGroup().addTo(map);
+        const draw = list => {
+            pins.clearLayers();
+            list.filter(p => !ehIsDone(p.status)).forEach(p => ehGlowPin(p, () => onPin && onPin(p.incidentId)).addTo(pins));
+        };
+        draw(data.pins);
+        ehFocusSos(map, data.pins); // on opening the page: zoom into an open SOS
+        // A new report or a status change = redraw by itself (no page reload)
+        let wait = null;
+        document.addEventListener("eh:notification", () => {
+            clearTimeout(wait);
+            wait = setTimeout(async () => { try { draw((await EH.get("api/reports/map?eventId=" + eventId)).pins); } catch { } }, 600);
         });
 
         try {
             const heat = await EH.get(`api/reports/heatmap?eventId=${eventId}&minutes=30`);
             if (heat.points.length && L.heatLayer)
                 L.heatLayer(heat.points.map(h => [h.latitude, h.longitude, h.weight]),
-                    { radius: 35, blur: 25, minOpacity: 0.35, gradient: { 0.3: "#858ae3", 0.6: "#613DC1", 1.0: "#d7f204" } }).addTo(map);
+                    { radius: 35, blur: 25, minOpacity: 0.35, gradient: { 0.25: "#cfd1f7", 0.5: "#a48be8", 0.75: "#7046d6", 1.0: "#2a1660" } }).addTo(map);
         } catch { /* the pins are enough */ }
 
         setTimeout(() => map.invalidateSize(), 50);
@@ -142,4 +150,36 @@ function ehPhotoPreview(input, img, label) {
         img.style.display = "block";
         label.textContent = f.name + " (" + Math.round(f.size / 1024) + " KB)";
     });
+}
+
+// Reports that are finished stop glowing
+function ehIsDone(status) { return ["Resolved", "Closed", "Rejected"].includes(status); }
+
+// An open report: a glowing ring around the spot + a short label, so the admin sees it before reading.
+// Critical/SOS = lime glow, others = purple glow. Click = the full details.
+function ehGlowPin(p, onClick) {
+    const hot = p.priority === "Critical" || p.priority === "High";
+    const icon = L.divIcon({
+        className: "",
+        html: `<span class="eh-glow ${p.priority === "Critical" ? "eh-glow-critical" : hot ? "eh-glow-high" : ""}" style="--pin:${EHMap.color(p.categoryName)}"><i></i></span>`,
+        iconSize: [44, 44], iconAnchor: [22, 22]
+    });
+    const short = (p.title || "").length > 26 ? p.title.slice(0, 25) + "..." : (p.title || "");
+    return L.marker([p.latitude, p.longitude], { icon, riseOnHover: true, zIndexOffset: hot ? 1000 : 0 })
+        .bindTooltip(`<b>${ehEscape(p.categoryName)}</b> &middot; ${ehEscape(short)}`, { permanent: true, direction: "top", offset: [0, -18], className: "eh-glow-label" + (p.priority === "Critical" ? " critical" : "") })
+        .bindPopup(`<strong>${ehEscape(p.title)}</strong><br><span style="font-family:var(--font-code)">${ehEscape(p.referenceNumber)}</span><br>${ehEscape(p.categoryName)} &middot; <b>${ehEscape(p.priority)}</b> &middot; ${ehEscape(p.status)}` + (p.zoneName ? `<br>Zone: ${ehEscape(p.zoneName)}` : ""))
+        .on("click", () => onClick && onClick());
+}
+
+// When the admin opens the page and an SOS is still open, the map flies to it and opens its details
+function ehFocusSos(map, pins) {
+    const sos = pins.filter(p => !ehIsDone(p.status) && /^SOS/i.test(p.title || ""))
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+    if (!sos) return false;
+    setTimeout(() => {
+        map.flyTo([sos.latitude, sos.longitude], 19, { duration: 1.6 });
+        map.once("moveend", () => L.popup({ className: "eh-sos-popup" }).setLatLng([sos.latitude, sos.longitude])
+            .setContent(`<strong>SOS: urgent help needed here</strong><br>${ehEscape(sos.referenceNumber)}`).openOn(map));
+    }, 700);
+    return true;
 }

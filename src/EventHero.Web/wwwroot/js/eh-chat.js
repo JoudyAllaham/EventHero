@@ -44,13 +44,14 @@
 
         const form = box.querySelector(".eh-chat-form");
         if (!form) continue;
+        if (typeof EHVoice !== "undefined") EHVoice.wire(form.querySelector(".eh-chat-mic"), form.querySelector("input"), box.querySelector(".eh-chat-error"));
         form.addEventListener("submit", async e => {
             e.preventDefault();
             const input = form.querySelector("input");
             const err = box.querySelector(".eh-chat-error");
             const text = input.value.trim();
             if (!text) return;
-            const btn = form.querySelector("button");
+            const btn = form.querySelector("button[type=submit]");
             btn.disabled = true;
             try {
                 add(box, await EH.call("POST", `api/incidents/${box.dataset.incident}/messages`, { text }));

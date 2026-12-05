@@ -26,7 +26,7 @@ public class IncidentService : IIncidentService
         if (now < ev.StartsAt || now > ev.EndsAt)
             return ServiceResult<IncidentDto>.Fail("This event is not running now. Reports are allowed only during the event.");
 
-        var error = await CheckDetailsAsync(ev, request.CategoryId, request.ZoneId, request.Latitude!.Value, request.Longitude!.Value);
+        var error = await CheckDetailsAsync(ev, request.CategoryId, request.ZoneId, request.Latitude!.Value, request.Longitude!.Value, request.IsSos);
         if (error != null) return ServiceResult<IncidentDto>.Fail(error);
 
         var incident = new Incident
@@ -238,7 +238,7 @@ public class IncidentService : IIncidentService
     // ---------- rules ----------
 
     // Category, zone and location must be valid for this event.
-    private async Task<string?> CheckDetailsAsync(Event ev, int categoryId, int? zoneId, double lat, double lng)
+    private async Task<string?> CheckDetailsAsync(Event ev, int categoryId, int? zoneId, double lat, double lng, bool isSos = false)
     {
         if (!await _db.Categories.AnyAsync(c => c.CategoryId == categoryId && c.IsActive))
             return "Category not found.";
@@ -246,7 +246,8 @@ public class IncidentService : IIncidentService
         if (zoneId.HasValue && !await _db.Zones.AnyAsync(z => z.ZoneId == zoneId && z.EventId == ev.EventId && z.IsActive))
             return "This zone is not part of the event.";
 
-        // Rule: the place must be inside the event area
+        // Rule: the place must be inside the event area. An SOS is the exception: help goes to where the person really is.
+        if (isSos) return null;
         var distance = Geo.DistanceMeters(ev.CenterLatitude, ev.CenterLongitude, lat, lng);
         if (distance > ev.RadiusMeters)
             return $"This location is outside the event area ({distance:0} m from the center, the limit is {ev.RadiusMeters} m).";

@@ -34,9 +34,10 @@
         const data = await EH.get("api/reports/map?" + qs);
 
         // Center on the event once, and draw its area
+        let firstLoad = false;
         if (centeredOn !== data.eventId) {
             map.setView([data.centerLatitude, data.centerLongitude], 16);
-            centeredOn = data.eventId;
+            centeredOn = data.eventId; firstLoad = true;
         }
         if (areaCircle) areaCircle.remove();
         areaCircle = L.circle([data.centerLatitude, data.centerLongitude], {
@@ -52,25 +53,21 @@
 
         pinLayer.clearLayers();
         data.pins.forEach(p => {
+            // Open = glowing spot with a short label; solved = a normal small dot
+            if (!ehIsDone(p.status)) { ehGlowPin(p).addTo(pinLayer); return; }
             const color = COLORS[p.categoryName] || OTHER;
-            const critical = p.priority === "Critical";
             L.circleMarker([p.latitude, p.longitude], {
-                radius: critical ? 11 : 8,
-                color: color === OTHER ? "#858ae3" : "#0d0d0d",
-                weight: critical ? 4 : 3,
-                fillColor: color,
-                fillOpacity: 0.95
+                radius: 7, color: color === OTHER ? "#858ae3" : "#0d0d0d", weight: 2, fillColor: color, fillOpacity: 0.6
             })
-            // Click a pin = see the report
             .bindPopup(
                 `<strong>${ehEscape(p.title)}</strong><br>` +
                 `<span class="text-muted">${ehEscape(p.referenceNumber)}</span><br>` +
                 `${ehEscape(p.categoryName)} &middot; <b>${ehEscape(p.priority)}</b> &middot; ${ehEscape(p.status)}<br>` +
-                (p.zoneName ? `Zone: ${ehEscape(p.zoneName)}<br>` : "") +
                 `<small>${new Date(p.createdAt).toLocaleString()}</small>`)
             .addTo(pinLayer);
         });
 
+        if (firstLoad) ehFocusSos(map, data.pins); // only when the page opens, not on live refresh
         $("summary").textContent = data.pins.length + " report(s) on the map";
     }
 
@@ -83,7 +80,7 @@
         heatLayer = L.heatLayer(
             data.points.map(p => [p.latitude, p.longitude, p.weight]),
             { radius: 35, blur: 25, maxZoom: 18, minOpacity: 0.35,
-              gradient: { 0.3: "yellow", 0.6: "orange", 1.0: "red" } }
+              gradient: { 0.25: "#cfd1f7", 0.5: "#a48be8", 0.75: "#7046d6", 1.0: "#2a1660" } }
         ).addTo(map);
     }
 
@@ -104,6 +101,10 @@
     $("reload").addEventListener("click", reload);
 
     ehLoginBox("adminLogin", reload);
+
+    // A new report or a status change = refresh at once
+    let wait = null;
+    document.addEventListener("eh:notification", () => { clearTimeout(wait); wait = setTimeout(() => { if (EH.isLoggedIn()) reload(); }, 600); });
 
     // Refresh by itself every 60 seconds, so the control room sees new reports
     setInterval(() => { if (EH.isLoggedIn()) reload(); }, 60000);

@@ -228,8 +228,8 @@ else
                 const picked = parseFloat(document.getElementById("lat").value), pickedLng = parseFloat(document.getElementById("lng").value);
                 if (!isNaN(picked) && !isNaN(pickedLng)) { lat = picked; lng = pickedLng; exact = true; } // the spot already tapped on the map
                 else {
-                    const g = await gps(); // the phone's place, only if it is inside the event
-                    if (g && metersBetween(g.latitude, g.longitude, c.lat, c.lng) <= c.radius) { lat = g.latitude; lng = g.longitude; exact = true; }
+                    const g = await gps(); // the phone's real place
+                    if (g) { lat = g.latitude; lng = g.longitude; exact = true; } // where the person really is, even outside the event area
                 }
                 sosForm.eventId.value = c.id;
                 sosForm.latitude.value = lat;
@@ -258,40 +258,7 @@ else
             sosBtn.addEventListener("contextmenu", e => e.preventDefault()); // a long press on a phone must not open a menu
 
             // ---------- Speak instead of typing (the browser's own speech-to-text) ----------
-            const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-            const voiceBtn = document.getElementById("voiceBtn"), voiceState = document.getElementById("voiceState");
-            const desc = document.getElementById("Description");
-            if (Speech && voiceBtn && desc) {
-                voiceBtn.hidden = false; voiceState.hidden = false;
-                const rec = new Speech();
-                rec.lang = document.documentElement.lang === "ar" ? "ar-SA" : "en-US";
-                rec.interimResults = true;
-                rec.continuous = true;
-                let before = "", listening = false;
-                rec.onresult = e => {
-                    let text = "";
-                    for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
-                    desc.value = (before ? before + " " : "") + text.trim();
-                };
-                rec.onend = () => {
-                    listening = false;
-                    voiceBtn.classList.remove("on"); voiceBtn.setAttribute("aria-pressed", "false");
-                    voiceState.textContent = "Done. You can fix the text, or tap the microphone again.";
-                };
-                rec.onerror = e => {
-                    voiceState.textContent = e.error === "not-allowed"
-                        ? "Allow the microphone in the browser, then try again."
-                        : "Could not hear you. Check the internet and try again.";
-                };
-                voiceBtn.addEventListener("click", () => {
-                    if (listening) { rec.stop(); return; }
-                    before = desc.value.trim();
-                    try { rec.start(); } catch { return; }
-                    listening = true;
-                    voiceBtn.classList.add("on"); voiceBtn.setAttribute("aria-pressed", "true");
-                    voiceState.textContent = "Listening... speak now. Tap again to stop.";
-                });
-            }
+            EHVoice.wire(document.getElementById("voiceBtn"), document.getElementById("Description"), document.getElementById("voiceState"));
 
             form.addEventListener("submit", () => {
                 const b = document.getElementById("send"); setTimeout(() => { b.disabled = true; b.textContent = "Sending..."; }, 0);

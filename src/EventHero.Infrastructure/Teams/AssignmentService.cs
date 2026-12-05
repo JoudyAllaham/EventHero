@@ -237,7 +237,7 @@ public class AssignmentService : IAssignmentService
             AddUpdate(incident.IncidentId, caller.UserId, old.ToString(), "CheckReal",
                 $"Confirmed real by {check.Team!.TeamName}" + (note != null ? $": {note}" : ""));
         }
-        else if (incident.Status is not (IncidentStatus.Resolved or IncidentStatus.Closed or IncidentStatus.Rejected))
+        else if (incident.Status != IncidentStatus.Rejected) // a group at the spot found nothing: false, even if it was marked solved before
         {
             // Fake: the report is rejected, any team sent to fix it is called back, and the sender gets a strike
             var old = incident.Status;

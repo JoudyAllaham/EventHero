@@ -21,7 +21,8 @@
     {
         <form class="eh-chat-form" autocomplete="off">
             <label class="visually-hidden" for="@boxId-text">Message</label>
-            <input id="@boxId-text" class="form-control" maxlength="500" placeholder="Write a message..." required />
+            <input id="@boxId-text" class="form-control" maxlength="500" placeholder="Write or speak a message..." required />
+            <button type="button" class="eh-voice-btn eh-chat-mic" aria-pressed="false" aria-label="Speak instead of typing" hidden><i class="ti ti-microphone" aria-hidden="true"></i></button>
             <button class="eh-btn eh-btn-ink" type="submit" aria-label="Send"><i class="ti ti-send" aria-hidden="true"></i></button>
         </form>
         <p class="eh-chat-error" role="alert" hidden></p>
